@@ -19,7 +19,20 @@ export default function ProductGrid({ title, products }) {
                 {/* Image Side */}
                 <div className="w-full md:w-1/2 aspect-[5/4] bg-[#F4F0E8] relative overflow-hidden group cursor-pointer" onClick={() => openQuickView(product)}>
                   {product.imageUrl ? (
-                    <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover opacity-90 mix-blend-multiply transition-all duration-1000 group-hover:scale-105" />
+                    <>
+                      <img 
+                        src={product.imageUrl} 
+                        alt={product.name} 
+                        className={`w-full h-full object-cover opacity-90 mix-blend-multiply transition-all duration-700 group-hover:scale-105 ${product.variants && product.variants.some(v => v.imageUrl) ? 'group-hover:opacity-0' : ''}`} 
+                      />
+                      {product.variants && product.variants.some(v => v.imageUrl) && (
+                        <img 
+                          src={product.variants.find(v => v.imageUrl).imageUrl} 
+                          alt={`${product.name} Alternate`} 
+                          className="absolute inset-0 w-full h-full object-cover opacity-0 mix-blend-multiply transition-all duration-700 group-hover:opacity-90 group-hover:scale-105 z-10" 
+                        />
+                      )}
+                    </>
                   ) : (
                     <div className="w-full h-full bg-black/5"></div>
                   )}

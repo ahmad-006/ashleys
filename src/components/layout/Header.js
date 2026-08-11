@@ -5,7 +5,8 @@ import { useState } from 'react';
 
 export default function Header({ categories = [], totalProductsCount = 0 }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const showCollections = totalProductsCount >= 12 && categories.length >= 4;
+  const [isCollectionsExpanded, setIsCollectionsExpanded] = useState(false);
+  const showCollections = totalProductsCount >= 12;
 
   return (
     <header className="w-full flex flex-col border-b border-[#EAE5DF] relative z-50 bg-[#FDFBF7]">
@@ -179,18 +180,9 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
             <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 -ml-2 text-black hover:opacity-50">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
-            <div className="flex flex-col items-center flex-1">
+            <div className="flex flex-col items-center pr-8">
                <span className="font-serif text-2xl tracking-tight text-[#1A1A1A]">Ashley's</span>
                <span className="text-[7px] uppercase tracking-[0.3em] text-[#666666] mt-1 font-sans font-light">Quality worth finding</span>
-            </div>
-            <div className="flex gap-4">
-              <button className="text-[#1A1A1A]">
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              </button>
-              <button className="text-[#1A1A1A] relative">
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-                <span className="absolute -top-1.5 -right-2 bg-black text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-sans">0</span>
-              </button>
             </div>
           </div>
 
@@ -201,10 +193,25 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
               About Ashley's ✨
             </Link>
             {showCollections ? (
-              <Link href="/collections" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[#8A8784] transition-colors flex items-center justify-between">
-                Shop By Collections
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 4.5v15m7.5-7.5h-15"></path></svg>
-              </Link>
+              <div className="flex flex-col">
+                <button 
+                  onClick={() => setIsCollectionsExpanded(!isCollectionsExpanded)} 
+                  className="hover:text-[#8A8784] transition-colors flex items-center justify-between w-full text-left"
+                >
+                  Shop By Collections
+                  <svg className={`w-5 h-5 transition-transform duration-300 ${isCollectionsExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+                </button>
+                <div className={`flex flex-col pl-4 gap-4 overflow-hidden transition-all duration-300 ${isCollectionsExpanded ? 'max-h-[400px] mt-6 opacity-100' : 'max-h-0 opacity-0'}`}>
+                  {categories.slice(0, 4).map((cat) => (
+                    <Link key={cat.id} href={`/collections/${cat.slug}`} onClick={() => setIsMobileMenuOpen(false)} className="hover:text-black transition-colors font-sans text-base text-[#666666]">
+                      {cat.name}
+                    </Link>
+                  ))}
+                  <Link href="/collections" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[#8A8784] transition-colors font-sans text-base font-medium text-[#1A1A1A] mt-2 border-t border-[#EAE5DF] pt-4">
+                    View All Collections →
+                  </Link>
+                </div>
+              </div>
             ) : (
               <Link href="/collections" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[#8A8784] transition-colors">Shop All Products</Link>
             )}

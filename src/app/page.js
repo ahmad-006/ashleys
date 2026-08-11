@@ -12,8 +12,20 @@ const formatProducts = (products) => products.map(p => ({
   name: p.name,
   description: p.description,
   price: `Rs. ${p.price.toLocaleString()}`,
+  rawPrice: p.price,
   slug: p.slug,
   imageUrl: p.imageUrl,
+  variants: p.variants ? p.variants.map(v => ({
+    id: v.id,
+    sku: v.sku,
+    color: v.color,
+    size: v.size,
+    material: v.material,
+    price: v.price ? `Rs. ${v.price.toLocaleString()}` : null,
+    rawPrice: v.price,
+    imageUrl: v.imageUrl,
+    inventoryCount: v.inventoryCount
+  })) : [],
 }));
 
 export default async function Home() {
@@ -30,6 +42,7 @@ export default async function Home() {
     const allProductsRaw = await prisma.product.findMany({
       take: 10,
       orderBy: { createdAt: 'desc' },
+      include: { variants: true }
     });
     const allProducts = formatProducts(allProductsRaw);
 
@@ -51,21 +64,36 @@ export default async function Home() {
   }
 
   // -------------------------------------------
-  // BRANCH 2: MASSIVE CATALOGUE (>= 10 Products)
+  // BRANCH 2: MASSIVE CATALOGUE (>= 12 Products)
   // -------------------------------------------
   
   // Fetch products for different sections
   const newArrivalsRaw = await prisma.product.findMany({
     take: 8,
     orderBy: { createdAt: 'desc' },
+    include: { variants: true }
   });
   const featuredRaw = await prisma.product.findMany({
     take: 8,
     where: { isFeatured: true },
+    include: { variants: true }
   });
   const topSellingRaw = await prisma.product.findMany({
     take: 8,
     orderBy: { createdAt: 'asc' }, // Simulating top selling
+    include: { variants: true }
+  });
+
+  // Fetch specific collections and their products for the dynamic category rows
+  const collectionRows = await prisma.category.findMany({
+    take: 3,
+    include: {
+      products: {
+        take: 8,
+        orderBy: { createdAt: 'desc' },
+        include: { variants: true }
+      }
+    }
   });
 
   const newArrivals = formatProducts(newArrivalsRaw);
@@ -76,21 +104,41 @@ export default async function Home() {
     <div className="w-full flex flex-col">
       <PromoBanner />
       
-      {newArrivals.length > 0 && (
-        <ProductCarousel title="New Arrivals" products={newArrivals} theme="light" viewMoreLink="/collections/new-arrivals" />
-      )}
-
+      {/* 1. Featured */}
       {featured.length > 0 && (
         <ProductCarousel title="Featured Items" products={featured} theme="light" viewMoreLink="/collections/featured" />
       )}
 
-      {categories.length >= 4 && (
-        <CategoryGrid title="Shop by Collection" categories={categories} />
-      )}
-
+      {/* 2. Top Selling */}
       {topSelling.length > 0 && (
         <ProductCarousel title="Top Selling" products={topSelling} theme="mist" viewMoreLink="/collections/best-sellers" />
       )}
+
+      {/* 3. New Arrivals */}
+      {newArrivals.length > 0 && (
+        <ProductCarousel title="New Arrivals" products={newArrivals} theme="light" viewMoreLink="/collections/new-arrivals" />
+      )}
+
+      {/* 4. 2x4 Categories Grid */}
+      {categories.length > 0 && (
+        <CategoryGrid title="Shop by Collection" categories={categories} />
+      )}
+
+      {/* 5. First 2-3 Collections Products Rows */}
+      {collectionRows.map((cat, index) => {
+        if (cat.products.length === 0) return null;
+        // Alternate themes slightly for visual breaking
+        const theme = index % 2 === 0 ? "light" : "mist";
+        return (
+          <ProductCarousel 
+            key={cat.id} 
+            title={`More in ${cat.name}`} 
+            products={formatProducts(cat.products)} 
+            theme={theme} 
+            viewMoreLink={`/collections/${cat.slug}`} 
+          />
+        );
+      })}
       
       <AboutBrand />
     </div>

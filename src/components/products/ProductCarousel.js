@@ -124,7 +124,20 @@ export default function ProductCarousel({ title, products, viewMoreLink = null, 
               {/* Image */}
               <div className="w-full aspect-[5/4] bg-[#F4F0E8] mb-6 relative overflow-hidden" onClick={() => openQuickView(product)}>
                 {product.imageUrl ? (
-                  <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover mix-blend-multiply opacity-90 transition-transform duration-1000 group-hover:scale-105" />
+                  <>
+                    <img 
+                      src={product.imageUrl} 
+                      alt={product.name} 
+                      className={`w-full h-full object-cover mix-blend-multiply opacity-90 transition-all duration-700 group-hover:scale-105 ${product.variants && product.variants.some(v => v.imageUrl) ? 'group-hover:opacity-0' : ''}`} 
+                    />
+                    {product.variants && product.variants.some(v => v.imageUrl) && (
+                      <img 
+                        src={product.variants.find(v => v.imageUrl).imageUrl} 
+                        alt={`${product.name} Alternate`} 
+                        className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-0 transition-all duration-700 group-hover:opacity-90 group-hover:scale-105 z-10" 
+                      />
+                    )}
+                  </>
                 ) : (
                   <div className="w-full h-full bg-black/0 group-hover:bg-black/5 transition-colors duration-500"></div>
                 )}
