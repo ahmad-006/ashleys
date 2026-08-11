@@ -10,8 +10,13 @@ const prisma = new PrismaClient({ adapter });
 
 async function main() {
   console.log('Wiping existing database...');
+  await prisma.cartItem.deleteMany({});
+  await prisma.cart.deleteMany({});
+  await prisma.wishlistItem.deleteMany({});
+  await prisma.wishlist.deleteMany({});
   await prisma.orderItem.deleteMany({});
   await prisma.order.deleteMany({});
+  await prisma.productVariant.deleteMany({});
   await prisma.product.deleteMany({});
   await prisma.category.deleteMany({});
 
@@ -25,8 +30,8 @@ async function main() {
     data: { name: "Home Elegance", slug: "home-elegance" }
   });
 
-  // Create 2 Products
-  await prisma.product.create({
+  // Create 2 Products with Variants
+  const gown = await prisma.product.create({
     data: {
       name: "Silk Evening Gown",
       slug: "silk-evening-gown",
@@ -34,8 +39,30 @@ async function main() {
       price: 15000,
       categoryId: cat1.id,
       imageUrl: "https://picsum.photos/seed/silk-evening-gown/400/500",
-      inventoryCount: 10,
+      inventoryCount: 0, // Base inventory 0, relies on variants
       isFeatured: true
+    }
+  });
+
+  // Create Variants for the Gown
+  await prisma.productVariant.create({
+    data: {
+      sku: "GOWN-BLK-S",
+      productId: gown.id,
+      color: "Black",
+      size: "Small",
+      inventoryCount: 5,
+    }
+  });
+
+  await prisma.productVariant.create({
+    data: {
+      sku: "GOWN-RED-M",
+      productId: gown.id,
+      color: "Ruby Red",
+      size: "Medium",
+      price: 16000, // Slightly more expensive
+      inventoryCount: 3,
     }
   });
 
