@@ -6,13 +6,8 @@ export default function AboutBrand() {
       <div className="flex flex-col lg:flex-row items-center gap-16 lg:gap-24">
         
         {/* Left: Brand Image */}
-        <div className="w-full lg:w-5/12 aspect-square md:aspect-[4/5] bg-[#F4F0E8] relative overflow-hidden group">
-          <div className="absolute inset-0 flex items-center justify-center text-center px-6">
-            <span className="text-[#A39B8E] font-sans text-[10px] md:text-xs tracking-[0.2em] uppercase font-light">
-              Brand Founder Portrait Placeholder
-            </span>
-          </div>
-          <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
+        <div className="w-full lg:w-5/12 relative group flex items-center justify-center">
+          <img src="/logo.png" alt="Ashley's Brand" className="w-full h-auto object-contain transition-transform duration-700 group-hover:scale-105" />
         </div>
 
         {/* Right: Brand Story */}
@@ -28,7 +23,7 @@ export default function AboutBrand() {
           </p>
           
           <div className="pt-4 md:pt-6">
-            <Link href="/about" className="inline-block bg-[#3A3532] text-white px-8 md:px-10 py-4 md:py-5 uppercase font-sans text-[10px] md:text-[11px] tracking-[0.25em] hover:bg-[#524A45] transition-all duration-300 w-full sm:w-auto text-center">
+            <Link href="/about" className="inline-block bg-[#8A8784] text-white px-8 md:px-10 py-4 md:py-5 uppercase font-sans text-[10px] md:text-[11px] tracking-[0.25em] hover:bg-[#73706D] transition-all duration-300 w-full sm:w-auto text-center rounded-sm shadow-sm">
               Read Our Story
             </Link>
           </div>

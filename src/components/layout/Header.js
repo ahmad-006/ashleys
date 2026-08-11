@@ -26,7 +26,7 @@ export default function Header({ categories = [] }) {
         {/* Center: Logo */}
         <div className="flex-1 text-center lg:text-left flex justify-center lg:justify-start">
           <Link href="/" className="flex flex-col items-center lg:items-start group">
-            <img src="/logo.png" alt="Ashley's" className="h-10 md:h-12 lg:h-14 object-contain group-hover:opacity-80 transition-opacity" />
+            <span className="font-serif text-3xl md:text-4xl lg:text-5xl text-[#1A1A1A] tracking-tight group-hover:opacity-80 transition-opacity">Ashley's</span>
             <span className="text-[8px] md:text-[9px] uppercase tracking-[0.3em] text-[#666666] mt-1.5 md:mt-2 font-sans font-light">Quality worth finding</span>
           </Link>
         </div>
@@ -50,10 +50,8 @@ export default function Header({ categories = [] }) {
               <div className="max-w-[1000px] mx-auto w-full flex py-12 px-12">
                 
                 {/* Left: Image */}
-                <div className="w-1/3 aspect-[4/5] bg-[#F4F0E8] relative overflow-hidden flex-shrink-0">
-                  <div className="absolute inset-0 flex items-center justify-center text-center px-4">
-                    <span className="text-[#A39B8E] font-sans text-[9px] tracking-[0.2em] uppercase font-light">Founder Portrait</span>
-                  </div>
+                <div className="w-1/3 relative flex-shrink-0 flex items-center justify-center pr-8">
+                  <img src="/logo.png" alt="Ashley's Brand" className="w-full h-auto object-contain" />
                 </div>
 
                 {/* Right: Content */}
