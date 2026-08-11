@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model Category {
@@ -12,8 +11,11 @@ model Category {
   name      String
   slug      String    @unique
   products  Product[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("categories")
 }
 
 model Product {
@@ -22,17 +24,19 @@ model Product {
   slug           String      @unique
   description    String
   price          Int
-  inventoryCount Int         @default(0)
-  isFeatured     Boolean     @default(false)
-  imageUrl       String?
+  inventoryCount Int         @default(0) @map("inventory_count")
+  isFeatured     Boolean     @default(false) @map("is_featured")
+  imageUrl       String?     @map("image_url")
   
-  categoryId     String
+  categoryId     String      @map("category_id")
   category       Category    @relation(fields: [categoryId], references: [id])
   
   orderItems     OrderItem[]
   
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  @@map("products")
 }
 
 model User {
@@ -40,36 +44,42 @@ model User {
   email     String   @unique
   name      String
   role      Role     @default(CUSTOMER)
+  
   orders    Order[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
 }
 
 model Order {
-  id              String      @id @default(uuid())
-  totalAmount     Int
-  status          OrderStatus @default(PENDING)
-  stripeSessionId String?
+  id              String        @id @default(uuid())
+  totalAmount     Int           @map("total_amount")
   
-  userId          String
-  user            User        @relation(fields: [userId], references: [id])
+  userId          String        @map("user_id")
+  user            User          @relation(fields: [userId], references: [id])
   
   orderItems      OrderItem[]
   
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@map("orders")
 }
 
 model OrderItem {
   id              String   @id @default(uuid())
   quantity        Int
-  priceAtPurchase Int
+  priceAtPurchase Int      @map("price_at_purchase")
   
-  orderId         String
+  orderId         String   @map("order_id")
   order           Order    @relation(fields: [orderId], references: [id])
   
-  productId       String
+  productId       String   @map("product_id")
   product         Product  @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
 }
 
 enum Role {
@@ -77,9 +87,4 @@ enum Role {
   CUSTOMER
 }
 
-enum OrderStatus {
-  PENDING
-  PAID
-  SHIPPED
-  DELIVERED
-}
+
