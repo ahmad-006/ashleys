@@ -1,9 +1,11 @@
 "use client";
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import { useQuickView } from '@/context/QuickViewContext';
 
-export default function ProductCarousel({ title, products, viewMoreLink, theme = 'light' }) {
+export default function ProductCarousel({ title, products, viewMoreLink = null, theme = 'light' }) {
   const sliderRef = useRef(null);
+  const { openQuickView } = useQuickView();
   const [isDown, setIsDown] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
@@ -115,20 +117,51 @@ export default function ProductCarousel({ title, products, viewMoreLink, theme =
           onMouseMove={handleMouseMove}
         >
           {products.map((product) => (
-            <Link href={`/product/${product.slug}`} key={product.id} className="min-w-[50vw] sm:min-w-[25vw] lg:min-w-[18vw] snap-start flex flex-col group select-none" draggable={false}>
-              <div className={`w-full aspect-[3/4] ${t.cardBg} mb-5 relative overflow-hidden pointer-events-none rounded-none`}>
-                 {product.imageUrl ? (
-                   <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover mix-blend-multiply opacity-90 transition-transform duration-700 group-hover:scale-105" />
-                 ) : (
-                   <div className="w-full h-full bg-black/0 group-hover:bg-black/5 transition-colors duration-500"></div>
-                 )}
+            <div 
+              key={product.id}
+              className="flex-none w-[280px] md:w-[350px] flex flex-col group cursor-pointer relative"
+            >
+              {/* Image */}
+              <div className="w-full aspect-[5/4] bg-[#F4F0E8] mb-6 relative overflow-hidden" onClick={() => openQuickView(product)}>
+                {product.imageUrl ? (
+                  <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover mix-blend-multiply opacity-90 transition-transform duration-1000 group-hover:scale-105" />
+                ) : (
+                  <div className="w-full h-full bg-black/0 group-hover:bg-black/5 transition-colors duration-500"></div>
+                )}
+                
+                {/* Hover Icons (Bottom Center) */}
+                <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-4 group-hover:translate-y-0 z-30">
+                  {/* Wishlist Button */}
+                  <button 
+                    className="w-10 h-10 md:w-11 md:h-11 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm" 
+                    onClick={(e) => e.stopPropagation()}
+                    title="Add to Wishlist"
+                  >
+                    <svg className="w-4 h-4 md:w-5 md:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                  </button>
+                  {/* Quick View Button */}
+                  <button 
+                    className="w-10 h-10 md:w-11 md:h-11 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm"
+                    title="Quick View"
+                  >
+                    <svg className="w-4 h-4 md:w-5 md:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-col mt-2">
-                <h3 className={`font-sans text-[11px] md:text-xs uppercase tracking-widest ${t.text} group-hover:opacity-50 transition-opacity mb-1`}>{product.name}</h3>
-                <p className={`font-serif text-sm md:text-base italic ${t.subText} line-clamp-1 mb-2`}>{product.description}</p>
-                <p className={`font-sans text-[13px] ${t.price}`}>{product.price}</p>
-              </div>
-            </Link>
+
+              {/* Text Content */}
+              <Link href={`/product/${product.slug}`} className="flex flex-col text-center">
+                <h3 className={`font-sans text-[10px] md:text-[11px] uppercase tracking-[0.2em] mb-2 ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'} group-hover:opacity-50 transition-opacity`}>
+                  {product.name}
+                </h3>
+                <p className={`font-serif text-xs md:text-sm italic ${theme === 'dark' ? 'text-gray-400' : 'text-[#666666]'} line-clamp-1 mb-2 max-w-[90%] mx-auto`}>
+                  {product.description}
+                </p>
+                <p className={`font-sans text-sm mt-2 tracking-wide ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'}`}>
+                  {product.price}
+                </p>
+              </Link>
+            </div>
           ))}
         </div>
       </div>

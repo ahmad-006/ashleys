@@ -2,6 +2,7 @@ import { Playfair_Display, Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layout/Header";
 import { prisma } from '@/lib/db';
+import ClientProviders from "@/components/providers/ClientProviders";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -14,8 +15,11 @@ const inter = Inter({
 });
 
 export const metadata = {
-  title: "Ashley's | Unwind the Beauty",
+  title: "Ashley's | Quality Worth Finding",
   description: "Top quality, limited pieces. First come first serve.",
+  icons: {
+    icon: '/favicon.png',
+  },
 };
 
 export default async function RootLayout({ children }) {
@@ -30,8 +34,10 @@ export default async function RootLayout({ children }) {
       className="h-full scroll-smooth"
     >
       <body className={`${playfair.variable} ${inter.variable} min-h-full flex flex-col font-sans antialiased`}>
-        <Header categories={categories} />
-        <main className="flex-1 w-full">{children}</main>
+        <ClientProviders>
+          <Header categories={categories} />
+          <main className="flex-1 w-full">{children}</main>
+        </ClientProviders>
       </body>
     </html>
   );

@@ -4,7 +4,7 @@ export default function PromoBanner() {
   return (
     // mt-3 provides the exact ~12px gap the user requested below the navbar
     <div className="w-full px-4 md:px-8 mt-3 mb-6">
-      <Link href="/collections" className="group block w-full h-[40vh] md:h-[60vh] bg-[#1A1A1A] relative overflow-hidden flex items-center justify-center rounded-sm">
+      <Link href="/collections" className="group block w-full h-[40vh] md:h-[60vh] bg-[#8A8784] relative overflow-hidden flex items-center justify-center rounded-sm">
          {/* Dynamic placeholder image for the banner */}
          <img 
             src="https://picsum.photos/seed/ashleys-promo-banner/1600/500" 
