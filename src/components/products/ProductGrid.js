@@ -25,7 +25,7 @@ export default function ProductGrid({ title, products }) {
                   )}
                   
                   {/* Hover Icons (Bottom Center) */}
-                  <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-4 group-hover:translate-y-0 z-30">
+                  <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4 opacity-100 md:opacity-0 group-hover:opacity-100 transition-all duration-300 transform md:translate-y-4 group-hover:translate-y-0 z-30">
                     {/* Wishlist Button */}
                     <button 
                       className="w-10 h-10 md:w-12 md:h-12 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm" 

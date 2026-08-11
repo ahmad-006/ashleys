@@ -24,9 +24,9 @@ export default async function Home() {
   });
 
   // -------------------------------------------
-  // BRANCH 1: SMALL CATALOGUE (< 10 Products)
+  // BRANCH 1: SMALL CATALOGUE (< 12 Products)
   // -------------------------------------------
-  if (totalProductsCount < 10) {
+  if (totalProductsCount < 12) {
     const allProductsRaw = await prisma.product.findMany({
       take: 10,
       orderBy: { createdAt: 'desc' },

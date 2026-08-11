@@ -28,6 +28,8 @@ export default async function RootLayout({ children }) {
     orderBy: { name: 'asc' }
   });
 
+  const totalProductsCount = await prisma.product.count();
+
   return (
     <html
       lang="en"
@@ -35,7 +37,7 @@ export default async function RootLayout({ children }) {
     >
       <body className={`${playfair.variable} ${inter.variable} min-h-full flex flex-col font-sans antialiased`}>
         <ClientProviders>
-          <Header categories={categories} />
+          <Header categories={categories} totalProductsCount={totalProductsCount} />
           <main className="flex-1 w-full">{children}</main>
         </ClientProviders>
       </body>

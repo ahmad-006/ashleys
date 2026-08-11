@@ -3,6 +3,9 @@ import Link from 'next/link';
 export default function AboutBrand() {
   return (
     <section id="brand" className="py-24 px-6 md:px-12 max-w-[1400px] mx-auto w-full scroll-mt-32">
+      <div className="w-full border-t border-[#EAE5DF] mb-16 pt-16 text-center">
+        <h2 className="font-sans text-[11px] md:text-xs uppercase tracking-[0.3em] text-[#666666]">About The Brand</h2>
+      </div>
       <div className="flex flex-col lg:flex-row items-center gap-16 lg:gap-24">
         
         {/* Left: Brand Image */}

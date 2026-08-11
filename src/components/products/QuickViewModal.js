@@ -42,7 +42,7 @@ export default function QuickViewModal() {
       ></div>
 
       {/* Modal Content */}
-      <div className={`relative w-full max-w-4xl bg-[#FDFBF7] shadow-2xl flex flex-col md:flex-row overflow-hidden transition-all duration-300 transform ${isOpen ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-4'}`}>
+      <div className={`relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-[#FDFBF7] shadow-2xl flex flex-col md:flex-row transition-all duration-300 transform ${isOpen ? 'scale-100 opacity-100 translate-y-0' : 'scale-95 opacity-0 translate-y-4'}`}>
         
         {/* Close Button */}
         <button onClick={closeQuickView} className="absolute top-4 right-4 z-10 p-2 text-black hover:opacity-50 transition-opacity bg-white/50 backdrop-blur-md rounded-full">
@@ -50,7 +50,7 @@ export default function QuickViewModal() {
         </button>
 
         {/* Image Side */}
-        <div className="w-full md:w-1/2 aspect-[5/4] bg-[#F4F0E8] relative">
+        <div className="w-full md:w-1/2 h-64 sm:h-80 md:h-auto md:aspect-[5/4] bg-[#F4F0E8] relative flex-shrink-0">
           {product.imageUrl ? (
             <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover mix-blend-multiply opacity-90" />
           ) : (
