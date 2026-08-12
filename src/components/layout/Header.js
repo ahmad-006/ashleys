@@ -40,7 +40,7 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
             <div className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
           </Link>
           {/* Mega Menu Trigger for The Brand */}
-          <div className="group py-2 cursor-pointer">
+          <div className="group py-2 cursor-pointer relative">
             <div className="flex items-center gap-1 hover:text-[#8A8784] transition-colors">
               <Link href="/#brand" className="inline-block whitespace-nowrap">The Brand</Link>
               <svg className="w-3 h-3 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
@@ -59,7 +59,7 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
                 {/* Right: Content */}
                 <div className="w-2/3 pl-16 flex flex-col justify-center">
                   <h3 className="font-serif text-3xl text-[#1A1A1A] mb-6">Meet Ashley's</h3>
-                  <p className="text-[#666666] font-sans font-light leading-[1.8] text-[13px] max-w-xl mb-8">
+                  <p className="text-[#666666] font-sans font-light leading-[1.8] text-[13px] max-w-xl mb-8 lowercase">
                     Ashley's was born out of a desire to redefine modern retail by making premium quality truly accessible across all categories. Every product we curate is meticulously selected, focusing on high-performance, beautiful design, and unparalleled utility that rivals the world's most expensive lifestyle brands.
                   </p>
                   <Link href="/#brand" className="inline-block bg-[#8A8784] text-white px-8 py-4 uppercase font-sans text-[10px] tracking-[0.25em] hover:bg-[#73706D] transition-all duration-300 w-fit rounded-sm shadow-sm">
@@ -73,7 +73,7 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
           
           {/* Mega Menu Trigger for Collections - Only show if >= 12 products and >= 4 collections */}
           {showCollections ? (
-            <div className="group py-2 cursor-pointer">
+            <div className="group py-2 cursor-pointer relative">
               <div className="flex items-center gap-1 hover:text-[#8A8784] transition-colors">
                 <Link href="/collections" className="inline-block whitespace-nowrap">Collections</Link>
                 <svg className="w-3 h-3 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
@@ -135,8 +135,8 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
               </div>
             </div>
           ) : (
-            <Link href="/collections" className="hover:text-[#8A8784] transition-colors relative py-2 group">
-              <span>Shop All Products</span>
+            <Link href="/collections" className="hover:text-[#8A8784] transition-colors relative py-2 group whitespace-nowrap">
+              <span>The Collection</span>
               <div className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
             </Link>
           )}
@@ -213,7 +213,7 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
                 </div>
               </div>
             ) : (
-              <Link href="/collections" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[#8A8784] transition-colors">Shop All Products</Link>
+              <Link href="/collections" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[#8A8784] transition-colors">The Collection</Link>
             )}
             <Link href="/contact" onClick={() => setIsMobileMenuOpen(false)} className="hover:text-[#8A8784] transition-colors">Contact Us</Link>
           </div>
