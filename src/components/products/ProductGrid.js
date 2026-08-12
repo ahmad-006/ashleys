@@ -1,6 +1,7 @@
 "use client";
 import Link from 'next/link';
 import { useQuickView } from '@/context/QuickViewContext';
+import WishlistToggleButton from './WishlistToggleButton';
 
 export default function ProductGrid({ title, products, subtitle }) {
   const { openQuickView } = useQuickView();
@@ -46,13 +47,14 @@ export default function ProductGrid({ title, products, subtitle }) {
                   {/* Hover Icons (Bottom Center) */}
                   <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4 opacity-100 lg:opacity-0 group-hover:opacity-100 transition-all duration-300 transform lg:translate-y-4 group-hover:translate-y-0 z-30">
                     {/* Wishlist Button */}
-                    <button 
-                      className="w-10 h-10 lg:w-12 lg:h-12 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm" 
-                      onClick={(e) => e.stopPropagation()}
-                      title="Add to Wishlist"
-                    >
-                      <svg className="w-4 h-4 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                    </button>
+                    <div onClick={(e) => e.stopPropagation()}>
+                      <WishlistToggleButton 
+                        productId={product.id} 
+                        initialIsWishlisted={product.isWishlisted}
+                        buttonClassName="w-10 h-10 lg:w-12 lg:h-12 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm group"
+                        iconClassName="w-4 h-4 lg:w-5 lg:h-5" 
+                      />
+                    </div>
                     {/* Quick View Button */}
                     <button 
                       className="w-10 h-10 lg:w-12 lg:h-12 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm"

@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuickView } from '@/context/QuickViewContext';
+import WishlistToggleButton from './WishlistToggleButton';
 
 export default function ProductCarousel({ title, products, viewMoreLink = null, theme = 'light' }) {
   const sliderRef = useRef(null);
@@ -145,13 +146,14 @@ export default function ProductCarousel({ title, products, viewMoreLink = null, 
                 {/* Hover Icons (Bottom Center) */}
                 <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4 opacity-100 md:opacity-0 group-hover:opacity-100 transition-all duration-300 transform md:translate-y-4 group-hover:translate-y-0 z-30">
                   {/* Wishlist Button */}
-                  <button 
-                    className="w-10 h-10 md:w-11 md:h-11 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm" 
-                    onClick={(e) => e.stopPropagation()}
-                    title="Add to Wishlist"
-                  >
-                    <svg className="w-4 h-4 md:w-5 md:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                  </button>
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <WishlistToggleButton 
+                      productId={product.id} 
+                      initialIsWishlisted={product.isWishlisted}
+                      buttonClassName="w-10 h-10 md:w-11 md:h-11 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm group"
+                      iconClassName="w-4 h-4 md:w-5 md:h-5"
+                    />
+                  </div>
                   {/* Quick View Button */}
                   <button 
                     className="w-10 h-10 md:w-11 md:h-11 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm"
@@ -163,14 +165,20 @@ export default function ProductCarousel({ title, products, viewMoreLink = null, 
               </div>
 
               {/* Text Content */}
-              <Link href={`/product/${product.slug}`} className="flex flex-col text-center">
+              <Link href={`/product/${product.slug}`} className="flex flex-col text-center items-center">
                 <h3 className={`font-sans text-[10px] md:text-[11px] uppercase tracking-[0.2em] mb-2 ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'} group-hover:opacity-50 transition-opacity`}>
                   {product.name}
                 </h3>
+                <div className="flex items-center gap-1.5 mb-2">
+                  <svg className={`w-2.5 h-2.5 ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'} fill-current`} viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                  <span className={`font-sans text-[8px] uppercase tracking-widest ${theme === 'dark' ? 'text-gray-400' : 'text-[#666666]'}`}>
+                    {product.totalReviews > 0 ? `${product.averageRating} (${product.totalReviews})` : 'No reviews'}
+                  </span>
+                </div>
                 <p className={`font-serif text-xs md:text-sm italic ${theme === 'dark' ? 'text-gray-400' : 'text-[#666666]'} line-clamp-1 mb-2 max-w-[90%] mx-auto`}>
                   {product.description}
                 </p>
-                <p className={`font-sans text-sm mt-2 tracking-wide ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'}`}>
+                <p className={`font-sans font-medium text-sm md:text-base mt-2 tracking-[0.1em] ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'}`}>
                   {product.price}
                 </p>
               </Link>

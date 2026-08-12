@@ -115,7 +115,7 @@ export default function QuickViewModal() {
         <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
           <span className="font-sans text-[10px] uppercase tracking-[0.3em] text-[#666666] mb-3">Quick View</span>
           <h2 className="font-serif text-3xl md:text-4xl text-[#1A1A1A] mb-4">{product.name}</h2>
-          <p className="font-sans text-xl text-[#1A1A1A] tracking-wide mb-6">{currentPrice}</p>
+          <p className="font-sans font-medium text-xl text-[#1A1A1A] tracking-[0.1em] mb-6">{currentPrice}</p>
           <p className="font-sans font-light text-[#666666] text-sm leading-relaxed mb-8 line-clamp-3">
             {product.description}
           </p>
