@@ -24,12 +24,7 @@ export default function AboutBrand() {
           <p className="text-[#666666] font-sans font-light leading-[1.8] text-sm md:text-base mb-8 md:mb-10 max-w-xl">
             We operate on a strict "first come, first serve" basis. By producing limited quantities at incredibly competitive prices, we ensure absolute quality control and exclusivity for our community. Once a drop is sold out, it's gone.
           </p>
-          
-          <div className="pt-4 md:pt-6">
-            <Link href="/about" className="inline-block bg-[#8A8784] text-white px-8 md:px-10 py-4 md:py-5 uppercase font-sans text-[10px] md:text-[11px] tracking-[0.25em] hover:bg-[#73706D] transition-all duration-300 w-full sm:w-auto text-center rounded-sm shadow-sm">
-              Read Our Story
-            </Link>
-          </div>
+         
         </div>
 
       </div>

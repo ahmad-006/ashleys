@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import PromoBanner from '@/components/layout/PromoBanner';
+import HeroSlider from '@/components/layout/HeroSlider';
 import ProductCarousel from '@/components/products/ProductCarousel';
 import ProductGrid from '@/components/products/ProductGrid';
 import CategoryGrid from '@/components/categories/CategoryGrid';
@@ -7,26 +7,35 @@ import AboutBrand from '@/components/brand/AboutBrand';
 
 export const dynamic = 'force-dynamic'; // Ensures no caching during active development
 
-const formatProducts = (products) => products.map(p => ({
-  id: p.id,
-  name: p.name,
-  description: p.description,
-  price: `Rs. ${p.price.toLocaleString()}`,
-  rawPrice: p.price,
-  slug: p.slug,
-  imageUrl: p.imageUrl,
-  variants: p.variants ? p.variants.map(v => ({
-    id: v.id,
-    sku: v.sku,
-    color: v.color,
-    size: v.size,
-    material: v.material,
-    price: v.price ? `Rs. ${v.price.toLocaleString()}` : null,
-    rawPrice: v.price,
-    imageUrl: v.imageUrl,
-    inventoryCount: v.inventoryCount
-  })) : [],
-}));
+const formatProducts = (products) => products.map(p => {
+  const totalReviews = p.reviews?.length || 0;
+  const averageRating = totalReviews > 0 
+    ? (p.reviews.reduce((acc, curr) => acc + curr.rating, 0) / totalReviews).toFixed(1)
+    : 0;
+
+  return {
+    id: p.id,
+    name: p.name,
+    description: p.description,
+    price: `Rs. ${p.price.toLocaleString()}`,
+    rawPrice: p.price,
+    slug: p.slug,
+    imageUrl: p.imageUrl,
+    averageRating,
+    totalReviews,
+    variants: p.variants ? p.variants.map(v => ({
+      id: v.id,
+      sku: v.sku,
+      color: v.color,
+      size: v.size,
+      material: v.material,
+      price: v.price ? `Rs. ${v.price.toLocaleString()}` : null,
+      rawPrice: v.price,
+      imageUrl: v.imageUrl,
+      inventoryCount: v.inventoryCount
+    })) : [],
+  };
+});
 
 export default async function Home() {
   const totalProductsCount = await prisma.product.count();
@@ -42,16 +51,16 @@ export default async function Home() {
     const allProductsRaw = await prisma.product.findMany({
       take: 10,
       orderBy: { createdAt: 'desc' },
-      include: { variants: true }
+      include: { variants: true, reviews: true }
     });
     const allProducts = formatProducts(allProductsRaw);
 
     return (
       <div className="w-full flex flex-col">
-        <PromoBanner />
+        <HeroSlider />
         
         {allProducts.length > 0 && (
-          <ProductGrid title="All Products" products={allProducts} />
+          <ProductGrid title="The Initial Curation" products={allProducts} subtitle="Handpicked Selection" />
         )}
         
         {categories.length >= 4 && (
@@ -71,17 +80,17 @@ export default async function Home() {
   const newArrivalsRaw = await prisma.product.findMany({
     take: 8,
     orderBy: { createdAt: 'desc' },
-    include: { variants: true }
+    include: { variants: true, reviews: true }
   });
   const featuredRaw = await prisma.product.findMany({
     take: 8,
     where: { isFeatured: true },
-    include: { variants: true }
+    include: { variants: true, reviews: true }
   });
   const topSellingRaw = await prisma.product.findMany({
     take: 8,
     orderBy: { createdAt: 'asc' }, // Simulating top selling
-    include: { variants: true }
+    include: { variants: true, reviews: true }
   });
 
   // Fetch specific collections and their products for the dynamic category rows
@@ -91,7 +100,7 @@ export default async function Home() {
       products: {
         take: 8,
         orderBy: { createdAt: 'desc' },
-        include: { variants: true }
+        include: { variants: true, reviews: true }
       }
     }
   });
@@ -102,7 +111,7 @@ export default async function Home() {
 
   return (
     <div className="w-full flex flex-col">
-      <PromoBanner />
+      <HeroSlider />
       
       {/* 1. Featured */}
       {featured.length > 0 && (

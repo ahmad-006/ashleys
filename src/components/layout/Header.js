@@ -1,12 +1,27 @@
 "use client";
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
+import LogoutButton from '@/components/auth/LogoutButton';
 
 export default function Header({ categories = [], totalProductsCount = 0 }) {
+  const { data: session, status } = useSession();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCollectionsExpanded, setIsCollectionsExpanded] = useState(false);
   const showCollections = totalProductsCount >= 12;
+
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isMobileMenuOpen]);
 
   return (
     <header className="w-full flex flex-col border-b border-[#EAE5DF] relative z-50 bg-[#FDFBF7]">
@@ -19,9 +34,15 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
       <div className="flex items-center justify-between px-4 sm:px-6 py-6 md:py-8 max-w-[1400px] mx-auto w-full relative">
         
         {/* Left: Mobile Menu Toggle */}
-        <div className="lg:hidden flex-1">
-          <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-[#1A1A1A]">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"></path></svg>
+        <div className="lg:hidden flex-1 z-[110]">
+          <button 
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} 
+            className="text-[#1A1A1A] w-6 h-6 relative flex flex-col justify-center items-center gap-[5px]"
+            aria-label="Toggle Menu"
+          >
+            <span className={`w-6 h-[1.5px] bg-current transition-transform duration-300 ${isMobileMenuOpen ? 'rotate-45 translate-y-[6.5px]' : ''}`}></span>
+            <span className={`w-6 h-[1.5px] bg-current transition-opacity duration-300 ${isMobileMenuOpen ? 'opacity-0' : 'opacity-100'}`}></span>
+            <span className={`w-6 h-[1.5px] bg-current transition-transform duration-300 ${isMobileMenuOpen ? '-rotate-45 -translate-y-[6.5px]' : ''}`}></span>
           </button>
         </div>
 
@@ -29,7 +50,7 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
         <div className="flex-1 text-center lg:text-left flex justify-center lg:justify-start">
           <Link href="/" className="flex flex-col items-center lg:items-start group">
             <span className="font-serif text-3xl md:text-4xl lg:text-5xl text-[#1A1A1A] tracking-tight group-hover:opacity-80 transition-opacity">Ashley's</span>
-            <span className="text-[8px] md:text-[9px] uppercase tracking-[0.3em] text-[#666666] mt-1.5 md:mt-2 font-sans font-light">Quality worth finding</span>
+            <span className="text-[8px] md:text-[9px] uppercase tracking-[0.2em] md:tracking-[0.3em] text-[#666666] mt-1.5 md:mt-2 font-sans font-light whitespace-nowrap">Quality worth finding</span>
           </Link>
         </div>
 
@@ -40,12 +61,14 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
             <div className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
           </Link>
           {/* Mega Menu Trigger for The Brand */}
-          <div className="group py-2 cursor-pointer relative">
-            <div className="flex items-center gap-1 hover:text-[#8A8784] transition-colors">
-              <Link href="/#brand" className="inline-block whitespace-nowrap">The Brand</Link>
-              <svg className="w-3 h-3 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+          <div className="group py-2 cursor-pointer">
+            <div className="relative inline-flex flex-col">
+              <div className="flex items-center gap-1 hover:text-[#8A8784] transition-colors">
+                <Link href="/#brand" className="inline-block whitespace-nowrap">The Brand</Link>
+                <svg className="w-3 h-3 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+              </div>
+              <div className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
             </div>
-            <div className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
             
             {/* The Brand Mega Menu Panel */}
             <div className="absolute left-0 top-[100%] w-full bg-white border-t border-b border-[#EAE5DF] shadow-sm opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
@@ -73,12 +96,14 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
           
           {/* Mega Menu Trigger for Collections - Only show if >= 12 products and >= 4 collections */}
           {showCollections ? (
-            <div className="group py-2 cursor-pointer relative">
-              <div className="flex items-center gap-1 hover:text-[#8A8784] transition-colors">
-                <Link href="/collections" className="inline-block whitespace-nowrap">Collections</Link>
-                <svg className="w-3 h-3 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+            <div className="group py-2 cursor-pointer">
+              <div className="relative inline-flex flex-col">
+                <div className="flex items-center gap-1 hover:text-[#8A8784] transition-colors">
+                  <Link href="/collections" className="inline-block whitespace-nowrap">Collections</Link>
+                  <svg className="w-3 h-3 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+                </div>
+                <div className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
               </div>
-              <div className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
               
               {/* Massive Full-Width Mega Menu Panel */}
               <div className="absolute left-0 top-[100%] w-full bg-white border-t border-b border-[#EAE5DF] shadow-sm opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
@@ -155,9 +180,15 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
           </button>
           
           {/* Wishlist Icon */}
-          <button className="text-[#1A1A1A] hover:text-gray-500 transition-colors hidden sm:block">
+          <Link href="/wishlist" className="text-[#1A1A1A] hover:text-gray-500 transition-colors hidden sm:block">
             <svg className="w-5 h-5 md:w-5 md:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-          </button>
+          </Link>
+          
+          {/* User / Login Icon */}
+          <Link href={status === 'authenticated' ? "/account" : "/login"} className="text-[#1A1A1A] hover:text-gray-500 transition-colors hidden sm:block relative">
+            <svg className="w-5 h-5 md:w-5 md:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            {status === 'authenticated' && <span className="absolute top-0 right-0 w-1.5 h-1.5 bg-green-500 rounded-full border border-white"></span>}
+          </Link>
           
           {/* Cart/Bag Icon */}
           <button className="text-[#1A1A1A] hover:text-gray-500 transition-colors relative">
@@ -167,24 +198,14 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
         </div>
       </div>
 
-      {/* Mobile Menu Drawer */}
-      <div className={`lg:hidden fixed inset-0 z-[100] transition-transform duration-300 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        {/* Backdrop */}
-        <div className={`absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${isMobileMenuOpen ? 'opacity-100' : 'opacity-0'}`} onClick={() => setIsMobileMenuOpen(false)}></div>
+      {/* Mobile Menu Dropdown Wrapper */}
+      <div className={`lg:hidden absolute top-[100%] left-0 w-full bg-black/40 backdrop-blur-sm transition-all duration-300 z-[100] ${isMobileMenuOpen ? 'h-[100dvh] opacity-100 visible' : 'h-0 opacity-0 invisible'}`}>
         
-        {/* Drawer Panel */}
-        <div className="absolute top-0 left-0 w-[85%] max-w-sm h-[100dvh] bg-white shadow-2xl flex flex-col overflow-y-auto">
-          
-          {/* Drawer Header */}
-          <div className="flex items-center justify-between p-6 border-b border-[#EAE5DF]">
-            <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 -ml-2 text-black hover:opacity-50">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </button>
-            <div className="flex flex-col items-center pr-8">
-               <span className="font-serif text-2xl tracking-tight text-[#1A1A1A]">Ashley's</span>
-               <span className="text-[7px] uppercase tracking-[0.3em] text-[#666666] mt-1 font-sans font-light">Quality worth finding</span>
-            </div>
-          </div>
+        {/* Clickable Backdrop to close */}
+        <div className="absolute inset-0 z-0" onClick={() => setIsMobileMenuOpen(false)}></div>
+        
+        {/* Dropdown Content */}
+        <div className={`relative z-10 w-full bg-white shadow-2xl flex flex-col max-h-[85dvh] overflow-y-auto transition-transform duration-300 origin-top ${isMobileMenuOpen ? 'scale-y-100' : 'scale-y-0'}`}>
 
           {/* Drawer Links */}
           <div className="flex flex-col py-8 px-8 gap-8 font-sans text-lg text-[#1A1A1A]">
@@ -219,21 +240,63 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
           </div>
 
           {/* Account Section at Bottom */}
-          <div className="mt-auto p-8 border-t border-[#EAE5DF] bg-[#FDFBF7]">
-            <h3 className="font-sans text-xl mb-6 text-[#1A1A1A]">My Account</h3>
-            <div className="flex flex-col gap-3 mb-8">
-              <button className="w-full bg-black text-white py-3.5 text-[13px] font-sans tracking-widest uppercase hover:bg-gray-800 transition-colors rounded-sm shadow-sm">
-                Log in
-              </button>
-              <button className="w-full bg-white text-black border border-black py-3.5 text-[13px] font-sans tracking-widest uppercase hover:bg-[#F4F0E8] transition-colors rounded-sm">
-                Register
-              </button>
-            </div>
+          <div className="p-8 border-t border-[#EAE5DF] bg-[#FDFBF7]">
+            {status === 'loading' ? (
+              <div className="flex justify-center py-4 text-sm text-[#666666]">Loading...</div>
+            ) : status === 'authenticated' ? (
+              <>
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="w-12 h-12 rounded-full bg-[#E6DCCF] flex items-center justify-center text-[#1A1A1A] font-serif text-xl border border-[#EAE5DF]">
+                    {session?.user?.name ? session.user.name.charAt(0).toUpperCase() : 'A'}
+                  </div>
+                  <div className="flex flex-col justify-center">
+                    <p className="font-serif text-lg text-[#1A1A1A] leading-none mb-1.5">
+                      Hi, {session?.user?.name?.split(' ')[0] || 'User'}
+                    </p>
+                    <Link href="/account" onClick={() => setIsMobileMenuOpen(false)} className="font-sans text-[10px] uppercase tracking-widest text-[#666666] underline hover:text-[#1A1A1A] transition-colors">
+                      View Dashboard
+                    </Link>
+                  </div>
+                </div>
+                
+                <div className="flex flex-col gap-5 font-sans text-sm text-[#1A1A1A] mb-8">
+                  <Link href="/wishlist" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-4 hover:text-[#8A8784] transition-colors group">
+                    <div className="w-8 h-8 rounded-full bg-white border border-[#EAE5DF] flex items-center justify-center group-hover:bg-[#F4F0E8] transition-colors">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                    </div>
+                    <span className="tracking-wide">My Wishlist</span>
+                  </Link>
+                  
+                  <Link href="/account" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-4 hover:text-[#8A8784] transition-colors group">
+                    <div className="w-8 h-8 rounded-full bg-white border border-[#EAE5DF] flex items-center justify-center group-hover:bg-[#F4F0E8] transition-colors">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"></path></svg>
+                    </div>
+                    <span className="tracking-wide">Order History</span>
+                  </Link>
+                </div>
+                
+                <div className="pt-6 border-t border-[#EAE5DF]">
+                  <LogoutButton onClickOverride={() => setIsMobileMenuOpen(false)} className="w-full text-center border border-[#FF4444]/20 py-3 rounded-sm bg-[#FF4444]/5 hover:bg-[#FF4444]/10 transition-colors" />
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="font-serif text-2xl mb-6 text-[#1A1A1A]">My Account</h3>
+                <div className="flex flex-col gap-3 mb-8">
+                  <Link href="/login" onClick={() => setIsMobileMenuOpen(false)} className="w-full flex items-center justify-center bg-[#1A1A1A] text-white py-4 text-[10px] font-sans tracking-[0.2em] uppercase hover:bg-[#3A3532] transition-colors rounded-sm shadow-sm">
+                    Log in
+                  </Link>
+                  <Link href="/register" onClick={() => setIsMobileMenuOpen(false)} className="w-full flex items-center justify-center bg-white text-[#1A1A1A] border border-[#EAE5DF] py-4 text-[10px] font-sans tracking-[0.2em] uppercase hover:bg-[#F4F0E8] transition-colors rounded-sm">
+                    Create Account
+                  </Link>
+                </div>
+              </>
+            )}
             
-            <div className="flex items-center gap-2">
-              <button className="w-10 h-10 bg-[#25D366] rounded-full flex items-center justify-center text-white hover:scale-105 transition-transform shadow-md">
+            <div className="flex items-center justify-center gap-2 mt-8">
+              <Link href="https://wa.me/message/your-number" target="_blank" className="w-10 h-10 bg-[#25D366] rounded-full flex items-center justify-center text-white hover:scale-105 transition-transform shadow-md">
                 <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-              </button>
+              </Link>
             </div>
           </div>
         </div>
