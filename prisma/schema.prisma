@@ -7,88 +7,139 @@ datasource db {
 }
 
 model Category {
-  id        String    @id @default(uuid())
-  name      String
-  slug      String    @unique
-  products  Product[]
-  
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  id       String    @id @default(uuid())
+  name     String
+  slug     String    @unique
+  products Product[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("categories")
 }
 
 model Product {
-  id             String      @id @default(uuid())
+  id             String  @id @default(uuid())
   name           String
-  slug           String      @unique
+  slug           String  @unique
   description    String
   price          Int
-  inventoryCount Int         @default(0) @map("inventory_count")
-  isFeatured     Boolean     @default(false) @map("is_featured")
-  imageUrl       String?     @map("image_url")
-  
-  categoryId     String      @map("category_id")
-  category       Category    @relation(fields: [categoryId], references: [id])
-  
-  variants       ProductVariant[]
-  orderItems     OrderItem[]
-  cartItems      CartItem[]
-  wishlistItems  WishlistItem[]
-  
-  createdAt      DateTime    @default(now()) @map("created_at")
-  updatedAt      DateTime    @updatedAt @map("updated_at")
+  compareAtPrice Int?    @map("compare_at_price")
+  inventoryCount Int     @default(0) @map("inventory_count")
+  isFeatured     Boolean @default(false) @map("is_featured")
+  imageUrl       String? @map("image_url")
+  brand          String?
+  specifications Json?
+
+  categoryId String   @map("category_id")
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  variants      ProductVariant[]
+  orderItems    OrderItem[]
+  cartItems     CartItem[]
+  wishlistItems WishlistItem[]
+  reviews       Review[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("products")
 }
 
 model ProductVariant {
-  id             String    @id @default(uuid())
-  sku            String    @unique
-  
-  productId      String    @map("product_id")
-  product        Product   @relation(fields: [productId], references: [id])
-  
-  color          String?
-  size           String?
-  material       String?
-  
+  id  String @id @default(uuid())
+  sku String @unique
+
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id])
+
+  color    String?
+  size     String?
+  material String?
+
   price          Int?
-  inventoryCount Int       @default(0) @map("inventory_count")
-  imageUrl       String?   @map("image_url")
-  
-  orderItems     OrderItem[]
-  cartItems      CartItem[]
-  
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  compareAtPrice Int?    @map("compare_at_price")
+  inventoryCount Int     @default(0) @map("inventory_count")
+  imageUrl       String? @map("image_url")
+
+  orderItems OrderItem[]
+  cartItems  CartItem[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("product_variants")
 }
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  name      String
-  role      Role     @default(CUSTOMER)
-  
-  orders    Order[]
-  cart      Cart?
-  wishlist  Wishlist?
-  
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime? @map("email_verified")
+  image         String?
+  password      String?
+  role          Role      @default(CUSTOMER)
+
+  accounts Account[]
+  sessions Session[]
+  orders   Order[]
+  cart     Cart?
+  wishlist Wishlist?
+  reviews  Review[]
+  addresses Address[]
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("users")
 }
 
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
 model Cart {
-  id        String   @id @default(uuid())
-  userId    String   @unique @map("user_id")
-  user      User     @relation(fields: [userId], references: [id])
-  
-  items     CartItem[]
-  
+  id     String @id @default(uuid())
+  userId String @unique @map("user_id")
+  user   User   @relation(fields: [userId], references: [id])
+
+  items CartItem[]
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -96,18 +147,18 @@ model Cart {
 }
 
 model CartItem {
-  id        String   @id @default(uuid())
-  cartId    String   @map("cart_id")
-  cart      Cart     @relation(fields: [cartId], references: [id])
-  
-  productId String   @map("product_id")
-  product   Product  @relation(fields: [productId], references: [id])
-  
-  variantId String?  @map("variant_id")
+  id     String @id @default(uuid())
+  cartId String @map("cart_id")
+  cart   Cart   @relation(fields: [cartId], references: [id])
+
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id])
+
+  variantId String?         @map("variant_id")
   variant   ProductVariant? @relation(fields: [variantId], references: [id])
-  
-  quantity  Int      @default(1)
-  
+
+  quantity Int @default(1)
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -115,12 +166,12 @@ model CartItem {
 }
 
 model Wishlist {
-  id        String   @id @default(uuid())
-  userId    String   @unique @map("user_id")
-  user      User     @relation(fields: [userId], references: [id])
-  
-  items     WishlistItem[]
-  
+  id     String @id @default(uuid())
+  userId String @unique @map("user_id")
+  user   User   @relation(fields: [userId], references: [id])
+
+  items WishlistItem[]
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -128,46 +179,78 @@ model Wishlist {
 }
 
 model WishlistItem {
-  id        String   @id @default(uuid())
-  wishlistId String  @map("wishlist_id")
-  wishlist  Wishlist @relation(fields: [wishlistId], references: [id])
-  
-  productId String   @map("product_id")
-  product   Product  @relation(fields: [productId], references: [id])
-  
+  id         String   @id @default(uuid())
+  wishlistId String   @map("wishlist_id")
+  wishlist   Wishlist @relation(fields: [wishlistId], references: [id])
+
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id])
+
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("wishlist_items")
 }
 
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
 model Order {
-  id              String        @id @default(uuid())
-  totalAmount     Int           @map("total_amount")
-  
-  userId          String        @map("user_id")
-  user            User          @relation(fields: [userId], references: [id])
-  
-  orderItems      OrderItem[]
-  
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
+  id          String @id @default(uuid())
+  totalAmount Int    @map("total_amount")
+  status      OrderStatus @default(PENDING)
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id])
+
+  shippingAddressId String? @map("shipping_address_id")
+  shippingAddress   Address? @relation(fields: [shippingAddressId], references: [id])
+
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("orders")
 }
 
+model Address {
+  id         String  @id @default(uuid())
+  street     String
+  city       String
+  state      String?
+  postalCode String  @map("postal_code")
+  country    String  @default("Pakistan")
+  isDefault  Boolean @default(false) @map("is_default")
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  orders Order[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("addresses")
+}
+
 model OrderItem {
-  id              String   @id @default(uuid())
+  id              String @id @default(uuid())
   quantity        Int
-  priceAtPurchase Int      @map("price_at_purchase")
-  
-  orderId         String   @map("order_id")
-  order           Order    @relation(fields: [orderId], references: [id])
-  
-  productId       String   @map("product_id")
-  product         Product  @relation(fields: [productId], references: [id])
-  
-  variantId       String?  @map("variant_id")
-  variant         ProductVariant? @relation(fields: [variantId], references: [id])
+  priceAtPurchase Int    @map("price_at_purchase")
+
+  orderId String @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id])
+
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id])
+
+  variantId String?         @map("variant_id")
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
 
   @@map("order_items")
 }
@@ -175,4 +258,22 @@ model OrderItem {
 enum Role {
   ADMIN
   CUSTOMER
+}
+
+model Review {
+  id      String  @id @default(uuid())
+  rating  Int // 1 to 5 stars
+  title   String?
+  comment String?
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id])
+
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("reviews")
 }
