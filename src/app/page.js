@@ -4,8 +4,60 @@ import ProductCarousel from '@/components/products/ProductCarousel';
 import ProductGrid from '@/components/products/ProductGrid';
 import CategoryGrid from '@/components/categories/CategoryGrid';
 import AboutBrand from '@/components/brand/AboutBrand';
+import AshleysPromise from '@/components/brand/AshleysPromise';
 
-export const dynamic = 'force-dynamic'; // Ensures no caching during active development
+import { unstable_cache } from 'next/cache';
+
+const getHomepageData = unstable_cache(
+  async () => {
+    const totalProductsCount = await prisma.product.count();
+    const categories = await prisma.category.findMany({ 
+      take: 8,
+      orderBy: { name: 'asc' }
+    });
+
+    if (totalProductsCount < 12) {
+      const allProductsRaw = await prisma.product.findMany({
+        take: 10,
+        orderBy: { createdAt: 'desc' },
+        include: { variants: true, reviews: true }
+      });
+      return { type: 'small', totalProductsCount, categories, allProductsRaw };
+    }
+    
+    const [newArrivalsRaw, featuredRaw, topSellingRaw, collectionRows] = await Promise.all([
+      prisma.product.findMany({
+        take: 8,
+        orderBy: { createdAt: 'desc' },
+        include: { variants: true, reviews: true }
+      }),
+      prisma.product.findMany({
+        take: 8,
+        where: { isFeatured: true },
+        include: { variants: true, reviews: true }
+      }),
+      prisma.product.findMany({
+        take: 8,
+        orderBy: { createdAt: 'asc' }, // Simulating top selling
+        include: { variants: true, reviews: true }
+      }),
+      prisma.category.findMany({
+        take: 3,
+        include: {
+          products: {
+            take: 8,
+            orderBy: { createdAt: 'desc' },
+            include: { variants: true, reviews: true }
+          }
+        }
+      })
+    ]);
+
+    return { type: 'massive', totalProductsCount, categories, newArrivalsRaw, featuredRaw, topSellingRaw, collectionRows };
+  },
+  ['homepage-data'],
+  { revalidate: 3600, tags: ['homepage', 'products', 'categories'] }
+);
 
 const formatProducts = (products) => products.map(p => {
   const totalReviews = p.reviews?.length || 0;
@@ -17,8 +69,9 @@ const formatProducts = (products) => products.map(p => {
     id: p.id,
     name: p.name,
     description: p.description,
-    price: `Rs. ${p.price.toLocaleString()}`,
+    price: p.price,
     rawPrice: p.price,
+    compareAtPrice: p.compareAtPrice,
     slug: p.slug,
     imageUrl: p.imageUrl,
     averageRating,
@@ -26,11 +79,12 @@ const formatProducts = (products) => products.map(p => {
     variants: p.variants ? p.variants.map(v => ({
       id: v.id,
       sku: v.sku,
-      color: v.color,
-      size: v.size,
-      material: v.material,
-      price: v.price ? `Rs. ${v.price.toLocaleString()}` : null,
+      option1Value: v.option1Value,
+      option2Value: v.option2Value,
+      option3Value: v.option3Value,
+      price: v.price || null,
       rawPrice: v.price,
+      compareAtPrice: v.compareAtPrice || null,
       imageUrl: v.imageUrl,
       inventoryCount: v.inventoryCount
     })) : [],
@@ -38,22 +92,14 @@ const formatProducts = (products) => products.map(p => {
 });
 
 export default async function Home() {
-  const totalProductsCount = await prisma.product.count();
-  const categories = await prisma.category.findMany({ 
-    take: 8,
-    orderBy: { name: 'asc' }
-  });
+  const data = await getHomepageData();
+  const { categories, totalProductsCount } = data;
 
   // -------------------------------------------
   // BRANCH 1: SMALL CATALOGUE (< 12 Products)
   // -------------------------------------------
-  if (totalProductsCount < 12) {
-    const allProductsRaw = await prisma.product.findMany({
-      take: 10,
-      orderBy: { createdAt: 'desc' },
-      include: { variants: true, reviews: true }
-    });
-    const allProducts = formatProducts(allProductsRaw);
+  if (data.type === 'small') {
+    const allProducts = formatProducts(data.allProductsRaw);
 
     return (
       <div className="w-full flex flex-col">
@@ -67,6 +113,7 @@ export default async function Home() {
           <CategoryGrid title="Shop by Collection" categories={categories} />
         )}
         
+        <AshleysPromise />
         <AboutBrand />
       </div>
     );
@@ -76,34 +123,7 @@ export default async function Home() {
   // BRANCH 2: MASSIVE CATALOGUE (>= 12 Products)
   // -------------------------------------------
   
-  // Fetch products for different sections
-  const newArrivalsRaw = await prisma.product.findMany({
-    take: 8,
-    orderBy: { createdAt: 'desc' },
-    include: { variants: true, reviews: true }
-  });
-  const featuredRaw = await prisma.product.findMany({
-    take: 8,
-    where: { isFeatured: true },
-    include: { variants: true, reviews: true }
-  });
-  const topSellingRaw = await prisma.product.findMany({
-    take: 8,
-    orderBy: { createdAt: 'asc' }, // Simulating top selling
-    include: { variants: true, reviews: true }
-  });
-
-  // Fetch specific collections and their products for the dynamic category rows
-  const collectionRows = await prisma.category.findMany({
-    take: 3,
-    include: {
-      products: {
-        take: 8,
-        orderBy: { createdAt: 'desc' },
-        include: { variants: true, reviews: true }
-      }
-    }
-  });
+  const { newArrivalsRaw, featuredRaw, topSellingRaw, collectionRows } = data;
 
   const newArrivals = formatProducts(newArrivalsRaw);
   const featured = formatProducts(featuredRaw);
@@ -149,6 +169,7 @@ export default async function Home() {
         );
       })}
       
+      <AshleysPromise />
       <AboutBrand />
     </div>
   );

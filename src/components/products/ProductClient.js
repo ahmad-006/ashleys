@@ -1,7 +1,15 @@
 "use client";
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useTransition, useOptimistic } from 'react';
+import { useSession } from 'next-auth/react';
+import { toast } from 'sonner';
+import WishlistToggleButton from '@/components/products/WishlistToggleButton';
+import { submitReview, deleteReview } from '@/app/actions/reviews';
+import { useCartStore } from '@/store/useCartStore';
 
 export default function ProductClient({ product }) {
+  const { data: session, status } = useSession();
+  const addItem = useCartStore((state) => state.addItem);
+
   // Ensure we always have a variant selected if they exist
   const [selectedVariant, setSelectedVariant] = useState(
     product.variants && product.variants.length > 0 ? product.variants[0] : null
@@ -11,23 +19,92 @@ export default function ProductClient({ product }) {
   const [activeTab, setActiveTab] = useState('specs');
   const [viewingImage, setViewingImage] = useState(null);
   const [isWritingReview, setIsWritingReview] = useState(false);
-  const [reviewForm, setReviewForm] = useState({ rating: 5, title: '', comment: '' });
+  const [reviewForm, setReviewForm] = useState({ 
+    rating: product.existingReview?.rating || 5, 
+    title: product.existingReview?.title || '', 
+    comment: product.existingReview?.comment || '' 
+  });
+  const [isPending, startTransition] = useTransition();
 
-  // Calculate Reviews
-  const totalReviews = product.reviews?.length || 0;
+  const [optimisticReviews, dispatchOptimisticReviews] = useOptimistic(
+    product.reviews || [],
+    (state, action) => {
+      if (action.type === 'ADD_OR_UPDATE') {
+        const existingIdx = state.findIndex(r => r.id === action.payload.id);
+        if (existingIdx !== -1) {
+          const newState = [...state];
+          newState[existingIdx] = { ...newState[existingIdx], ...action.payload };
+          return newState;
+        } else {
+          return [action.payload, ...state];
+        }
+      }
+      if (action.type === 'DELETE') {
+        return state.filter(r => r.id !== action.payload);
+      }
+      return state;
+    }
+  );
+
+  const handleReviewSubmit = (e) => {
+    e.preventDefault();
+    startTransition(async () => {
+      const optimisticId = product.existingReview?.id || `temp-${Date.now()}`;
+      dispatchOptimisticReviews({ 
+        type: 'ADD_OR_UPDATE', 
+        payload: { 
+          id: optimisticId, 
+          rating: reviewForm.rating, 
+          title: reviewForm.title, 
+          comment: reviewForm.comment, 
+          user: { name: session?.user?.name || "Verified Buyer" }, 
+          createdAt: new Date().toISOString() 
+        } 
+      });
+
+      const res = await submitReview(product.id, product.slug, reviewForm);
+      if (res?.error) {
+        toast.error(res.error);
+      } else {
+        toast.success(product.existingReview ? "Review updated!" : "Review submitted!");
+        setIsWritingReview(false);
+      }
+    });
+  };
+
+  const handleReviewDelete = () => {
+    startTransition(async () => {
+      dispatchOptimisticReviews({ type: 'DELETE', payload: product.existingReview.id });
+      const res = await deleteReview(product.existingReview.id, product.slug);
+      if (res?.error) {
+        toast.error(res.error);
+      } else {
+        toast.success("Review deleted.");
+        setIsWritingReview(false);
+        setReviewForm({ rating: 5, title: '', comment: '' });
+      }
+    });
+  };
+
+  // Calculate Reviews optimistically
+  const totalReviews = optimisticReviews.length;
   const averageRating = totalReviews > 0 
-    ? (product.reviews.reduce((acc, curr) => acc + curr.rating, 0) / totalReviews).toFixed(1)
+    ? (optimisticReviews.reduce((acc, curr) => acc + curr.rating, 0) / totalReviews).toFixed(1)
     : 0;
-  // Compute available unique attributes from variants
-  const availableColors = useMemo(() => {
-    if (!product.variants) return [];
-    return [...new Set(product.variants.map(v => v.color).filter(Boolean))];
-  }, [product.variants]);
+  const option1Values = useMemo(() => {
+    if (!product.variants || !product.option1Name) return [];
+    return [...new Set(product.variants.map(v => v.option1Value).filter(Boolean))];
+  }, [product.variants, product.option1Name]);
 
-  const availableSizes = useMemo(() => {
-    if (!product.variants) return [];
-    return [...new Set(product.variants.map(v => v.size).filter(Boolean))];
-  }, [product.variants]);
+  const option2Values = useMemo(() => {
+    if (!product.variants || !product.option2Name) return [];
+    return [...new Set(product.variants.map(v => v.option2Value).filter(Boolean))];
+  }, [product.variants, product.option2Name]);
+
+  const option3Values = useMemo(() => {
+    if (!product.variants || !product.option3Name) return [];
+    return [...new Set(product.variants.map(v => v.option3Value).filter(Boolean))];
+  }, [product.variants, product.option3Name]);
 
   // Sync viewing image with selected variant
   useEffect(() => {
@@ -126,7 +203,7 @@ export default function ProductClient({ product }) {
               {formatPrice(activePrice)}
             </span>
             {activeComparePrice && activeComparePrice > activePrice && (
-              <span className="font-sans text-lg text-[#8A8784] line-through tracking-wider">
+              <span className="font-sans text-lg text-[#CC0000] line-through tracking-wider">
                 {formatPrice(activeComparePrice)}
               </span>
             )}
@@ -140,43 +217,63 @@ export default function ProductClient({ product }) {
 
         {/* Variant Selectors */}
         <div className="flex flex-col gap-8 mb-10">
-          {availableColors.length > 0 && (
+          {product.option1Name && option1Values.length > 0 && (
             <div className="flex flex-col gap-3">
-              <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#1A1A1A]">Color</span>
+              <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#1A1A1A]">{product.option1Name}</span>
               <div className="flex flex-wrap gap-3">
-                {availableColors.map(color => (
+                {option1Values.map(val => (
                   <button 
-                    key={color}
+                    key={val}
                     onClick={() => {
-                      const variant = product.variants.find(v => v.color === color);
+                      let variant = product.variants.find(v => v.option1Value === val && v.option2Value === selectedVariant?.option2Value && v.option3Value === selectedVariant?.option3Value);
+                      if (!variant) variant = product.variants.find(v => v.option1Value === val);
                       if (variant) setSelectedVariant(variant);
                     }}
-                    className={`px-6 py-2.5 font-sans text-[10px] md:text-xs uppercase tracking-widest border transition-colors ${selectedVariant?.color === color ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white' : 'border-[#EAE5DF] text-[#1A1A1A] hover:border-[#1A1A1A]'}`}
+                    className={`min-w-[3rem] px-4 py-2.5 font-sans text-xs uppercase tracking-widest border transition-colors ${selectedVariant?.option1Value === val ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white' : 'border-[#EAE5DF] text-[#1A1A1A] hover:border-[#1A1A1A]'}`}
                   >
-                    {color}
+                    {val}
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {availableSizes.length > 0 && (
+          {product.option2Name && option2Values.length > 0 && (
             <div className="flex flex-col gap-3">
-              <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#1A1A1A]">Size</span>
+              <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#1A1A1A]">{product.option2Name}</span>
               <div className="flex flex-wrap gap-3">
-                {availableSizes.map(size => (
+                {option2Values.map(val => (
                   <button 
-                    key={size}
+                    key={val}
                     onClick={() => {
-                      // Try to find a variant matching both the new size and the current color
-                      let variant = product.variants.find(v => v.size === size && v.color === selectedVariant?.color);
-                      // Fallback to any variant with this size if color match fails
-                      if (!variant) variant = product.variants.find(v => v.size === size);
+                      let variant = product.variants.find(v => v.option2Value === val && v.option1Value === selectedVariant?.option1Value && v.option3Value === selectedVariant?.option3Value);
+                      if (!variant) variant = product.variants.find(v => v.option2Value === val);
                       if (variant) setSelectedVariant(variant);
                     }}
-                    className={`min-w-[3rem] px-4 py-2.5 font-sans text-xs border transition-colors ${selectedVariant?.size === size ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white' : 'border-[#EAE5DF] text-[#1A1A1A] hover:border-[#1A1A1A]'}`}
+                    className={`min-w-[3rem] px-4 py-2.5 font-sans text-xs uppercase tracking-widest border transition-colors ${selectedVariant?.option2Value === val ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white' : 'border-[#EAE5DF] text-[#1A1A1A] hover:border-[#1A1A1A]'}`}
                   >
-                    {size}
+                    {val}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {product.option3Name && option3Values.length > 0 && (
+            <div className="flex flex-col gap-3">
+              <span className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#1A1A1A]">{product.option3Name}</span>
+              <div className="flex flex-wrap gap-3">
+                {option3Values.map(val => (
+                  <button 
+                    key={val}
+                    onClick={() => {
+                      let variant = product.variants.find(v => v.option3Value === val && v.option1Value === selectedVariant?.option1Value && v.option2Value === selectedVariant?.option2Value);
+                      if (!variant) variant = product.variants.find(v => v.option3Value === val);
+                      if (variant) setSelectedVariant(variant);
+                    }}
+                    className={`min-w-[3rem] px-4 py-2.5 font-sans text-xs uppercase tracking-widest border transition-colors ${selectedVariant?.option3Value === val ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white' : 'border-[#EAE5DF] text-[#1A1A1A] hover:border-[#1A1A1A]'}`}
+                  >
+                    {val}
                   </button>
                 ))}
               </div>
@@ -201,12 +298,18 @@ export default function ProductClient({ product }) {
           
           {/* Add to Cart & Wishlist */}
           <div className="col-span-1 lg:col-span-8 flex items-center gap-4 h-[64px]">
-            <button className="flex-1 h-full bg-[#1A1A1A] text-white font-sans text-xs font-medium tracking-[0.2em] uppercase hover:bg-[#3A3532] transition-colors shadow-sm">
+            <button 
+              onClick={() => addItem({ product, variant: selectedVariant, quantity })}
+              className="flex-1 h-full bg-[#1A1A1A] text-white font-sans text-xs font-medium tracking-[0.2em] uppercase hover:bg-[#3A3532] transition-colors shadow-sm cursor-pointer"
+            >
               Add to Cart
             </button>
-            <button className="w-[64px] h-full shrink-0 border border-[#EAE5DF] flex items-center justify-center text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
-            </button>
+            <WishlistToggleButton 
+              productId={product.id} 
+              initialIsWishlisted={product.isWishlisted} 
+              buttonClassName="w-[64px] h-full shrink-0 border border-[#EAE5DF] flex items-center justify-center bg-white hover:border-[#1A1A1A] transition-colors group"
+              iconClassName="w-6 h-6"
+            />
           </div>
         </div>
 
@@ -273,15 +376,21 @@ export default function ProductClient({ product }) {
             </div>
 
             <button 
-              onClick={() => setIsWritingReview(!isWritingReview)}
+              onClick={() => {
+                if (status !== 'authenticated') {
+                  toast.error("Please sign in to leave a review.");
+                  return;
+                }
+                setIsWritingReview(!isWritingReview);
+              }}
               className="w-full py-4 border border-[#1A1A1A] text-[#1A1A1A] font-sans text-xs uppercase tracking-[0.2em] hover:bg-[#1A1A1A] hover:text-white transition-colors"
             >
-              {isWritingReview ? 'Cancel' : 'Write a Review'}
+              {isWritingReview ? 'Cancel' : (product.existingReview ? 'Edit Your Review' : 'Write a Review')}
             </button>
 
             {/* Review Form */}
             {isWritingReview && (
-              <form className="mt-8 flex flex-col gap-4 transition-all" onSubmit={(e) => { e.preventDefault(); alert('We will wire this up once User Authentication is active!'); }}>
+              <form className="mt-8 flex flex-col gap-4 transition-all" onSubmit={handleReviewSubmit}>
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-4">
                     <label className="font-sans text-[10px] uppercase tracking-widest text-[#666666]">Rating</label>
@@ -318,18 +427,25 @@ export default function ProductClient({ product }) {
                   <label className="font-sans text-[10px] uppercase tracking-widest text-[#666666]">Review</label>
                   <textarea className="w-full border border-[#EAE5DF] px-4 py-3 font-sans text-sm outline-none focus:border-[#1A1A1A] transition-colors bg-transparent min-h-[120px]" placeholder="What did you like or dislike?" value={reviewForm.comment} onChange={e => setReviewForm({...reviewForm, comment: e.target.value})} required></textarea>
                 </div>
-                <button type="submit" className="w-full bg-[#1A1A1A] text-white py-4 font-sans text-xs uppercase tracking-[0.2em] hover:bg-[#3A3532] transition-colors mt-2">
-                  Submit Review
-                </button>
+                <div className="flex gap-4 mt-2">
+                  <button type="submit" disabled={isPending} className="flex-1 bg-[#1A1A1A] text-white py-4 font-sans text-xs uppercase tracking-[0.2em] hover:bg-[#3A3532] transition-colors disabled:opacity-50">
+                    {isPending ? 'Saving...' : (product.existingReview ? 'Update Review' : 'Submit Review')}
+                  </button>
+                  {product.existingReview && (
+                    <button type="button" onClick={handleReviewDelete} disabled={isPending} className="w-1/3 border border-[#FF4444]/20 text-[#FF4444] bg-[#FF4444]/5 hover:bg-[#FF4444]/10 py-4 font-sans text-xs uppercase tracking-[0.2em] transition-colors disabled:opacity-50">
+                      Delete
+                    </button>
+                  )}
+                </div>
               </form>
             )}
           </div>
 
           {/* Reviews List */}
           <div className="w-full lg:w-[65%] flex flex-col gap-10">
-            {product.reviews && product.reviews.length > 0 ? (
-              product.reviews.map(review => (
-                <div key={review.id} className="flex flex-col gap-3 pb-10 border-b border-[#EAE5DF] last:border-0">
+            {optimisticReviews.length > 0 ? (
+              optimisticReviews.map(review => (
+                <div key={review.id} className={`flex flex-col gap-3 pb-10 border-b border-[#EAE5DF] last:border-0 transition-opacity ${review.id.toString().startsWith('temp-') ? 'opacity-50' : 'opacity-100'}`}>
                   <div className="flex justify-between items-start">
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-2">
@@ -338,7 +454,7 @@ export default function ProductClient({ product }) {
                             <svg key={i} className={`w-3.5 h-3.5 fill-current ${i < review.rating ? 'text-[#D4AF37]' : 'text-[#EAE5DF]'}`} viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
                           ))}
                         </div>
-                        <span className="font-sans text-[10px] text-[#1A1A1A] font-medium tracking-widest">{review.rating.toFixed(1)}/5.0</span>
+                        <span className="font-sans text-[10px] text-[#1A1A1A] font-medium tracking-widest">{Number(review.rating).toFixed(1)}/5.0</span>
                       </div>
                       <span className="font-sans text-[11px] text-[#1A1A1A] font-medium tracking-widest uppercase">{review.user?.name || "Verified Buyer"}</span>
                     </div>

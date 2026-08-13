@@ -3,10 +3,12 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuickView } from '@/context/QuickViewContext';
 import WishlistToggleButton from './WishlistToggleButton';
+import { useCartStore } from '@/store/useCartStore';
 
 export default function ProductCarousel({ title, products, viewMoreLink = null, theme = 'light' }) {
   const sliderRef = useRef(null);
   const { openQuickView } = useQuickView();
+  const addItem = useCartStore((state) => state.addItem);
   const [isDown, setIsDown] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
@@ -156,6 +158,10 @@ export default function ProductCarousel({ title, products, viewMoreLink = null, 
                   </div>
                   {/* Quick View Button */}
                   <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openQuickView(product);
+                    }}
                     className="w-10 h-10 md:w-11 md:h-11 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm"
                     title="Quick View"
                   >
@@ -166,21 +172,49 @@ export default function ProductCarousel({ title, products, viewMoreLink = null, 
 
               {/* Text Content */}
               <Link href={`/product/${product.slug}`} className="flex flex-col text-center items-center">
-                <h3 className={`font-sans text-[10px] md:text-[11px] uppercase tracking-[0.2em] mb-2 ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'} group-hover:opacity-50 transition-opacity`}>
-                  {product.name}
-                </h3>
                 <div className="flex items-center gap-1.5 mb-2">
                   <svg className={`w-2.5 h-2.5 ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'} fill-current`} viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
                   <span className={`font-sans text-[8px] uppercase tracking-widest ${theme === 'dark' ? 'text-gray-400' : 'text-[#666666]'}`}>
                     {product.totalReviews > 0 ? `${product.averageRating} (${product.totalReviews})` : 'No reviews'}
                   </span>
                 </div>
+                <h3 className={`font-sans text-xs md:text-sm uppercase tracking-[0.2em] mb-2 ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'} group-hover:opacity-50 transition-opacity`}>
+                  {product.name}
+                </h3>
                 <p className={`font-serif text-xs md:text-sm italic ${theme === 'dark' ? 'text-gray-400' : 'text-[#666666]'} line-clamp-1 mb-2 max-w-[90%] mx-auto`}>
                   {product.description}
                 </p>
-                <p className={`font-sans font-medium text-sm md:text-base mt-2 tracking-[0.1em] ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'}`}>
-                  {product.price}
-                </p>
+                <div className="flex items-center gap-3 mt-2">
+                  <p className={`font-sans font-medium text-sm md:text-base tracking-[0.1em] ${theme === 'dark' ? 'text-white' : 'text-[#1A1A1A]'}`}>
+                    Rs. {Number(product.price).toLocaleString()}
+                  </p>
+                  {product.compareAtPrice && product.compareAtPrice > product.price && (
+                    <p className="font-sans text-xs md:text-sm text-[#CC0000] line-through tracking-[0.1em]">
+                      Rs. {Number(product.compareAtPrice).toLocaleString()}
+                    </p>
+                  )}
+                </div>
+                {(!product.variants || product.variants.length === 0) ? (
+                  <button 
+                    onClick={(e) => {
+                      e.preventDefault(); e.stopPropagation();
+                      addItem({ product, quantity: 1 });
+                    }}
+                    className={`mt-4 w-[80%] border ${t.btnBorder} ${t.text} py-2 font-sans text-[9px] uppercase tracking-widest ${t.btnHover} transition-colors`}
+                  >
+                    Add to Cart
+                  </button>
+                ) : (
+                  <button 
+                    onClick={(e) => {
+                      e.preventDefault(); e.stopPropagation();
+                      openQuickView(product);
+                    }}
+                    className={`mt-4 w-[80%] border ${t.btnBorder} ${t.text} py-2 font-sans text-[9px] uppercase tracking-widest ${t.btnHover} transition-colors`}
+                  >
+                    Select Options
+                  </button>
+                )}
               </Link>
             </div>
           ))}

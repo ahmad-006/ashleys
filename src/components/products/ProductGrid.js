@@ -2,9 +2,11 @@
 import Link from 'next/link';
 import { useQuickView } from '@/context/QuickViewContext';
 import WishlistToggleButton from './WishlistToggleButton';
+import { useCartStore } from '@/store/useCartStore';
 
 export default function ProductGrid({ title, products, subtitle }) {
   const { openQuickView } = useQuickView();
+  const addItem = useCartStore((state) => state.addItem);
 
   return (
     <section className="w-full py-6 md:py-12 bg-transparent">
@@ -57,6 +59,10 @@ export default function ProductGrid({ title, products, subtitle }) {
                     </div>
                     {/* Quick View Button */}
                     <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openQuickView(product);
+                      }}
                       className="w-10 h-10 lg:w-12 lg:h-12 bg-white rounded-full flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F0E8] hover:text-black hover:scale-105 transition-all shadow-sm"
                       title="Quick View"
                     >
@@ -82,28 +88,48 @@ export default function ProductGrid({ title, products, subtitle }) {
                     </p>
                   </Link>
                   
-                  <p className="font-sans font-medium text-lg md:text-xl text-[#1A1A1A] tracking-[0.1em] mb-6">{product.price}</p>
+                  <div className="flex items-center justify-center lg:justify-start gap-4 mb-6">
+                    <p className="font-sans font-medium text-lg md:text-xl text-[#1A1A1A] tracking-[0.1em]">
+                      Rs. {Number(product.price).toLocaleString()}
+                    </p>
+                    {product.compareAtPrice && product.compareAtPrice > product.price && (
+                      <p className="font-sans text-base md:text-lg text-[#CC0000] line-through tracking-[0.1em]">
+                        Rs. {Number(product.compareAtPrice).toLocaleString()}
+                      </p>
+                    )}
+                  </div>
                   
-                  <Link href={`/product/${product.slug}`} className="bg-[#8A8784] text-white px-8 py-3.5 font-sans text-[11px] font-medium tracking-widest hover:bg-[#73706D] transition-colors rounded-sm inline-block shadow-sm">
-                    View Details
-                  </Link>
+                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4">
+                    <Link href={`/product/${product.slug}`} className="bg-[#8A8784] text-white px-8 py-3.5 font-sans text-[11px] font-medium tracking-widest hover:bg-[#73706D] transition-colors rounded-sm inline-block shadow-sm">
+                      View Details
+                    </Link>
+                    {(!product.variants || product.variants.length === 0) ? (
+                      <button 
+                        onClick={(e) => {
+                          e.preventDefault(); e.stopPropagation();
+                          addItem({ product, quantity: 1 });
+                        }}
+                        className="border border-[#8A8784] text-[#8A8784] px-8 py-3.5 font-sans text-[11px] font-medium tracking-widest hover:bg-[#F4F0E8] transition-colors rounded-sm shadow-sm"
+                      >
+                        Add to Cart
+                      </button>
+                    ) : (
+                      <button 
+                        onClick={(e) => {
+                          e.preventDefault(); e.stopPropagation();
+                          openQuickView(product);
+                        }}
+                        className="border border-[#8A8784] text-[#8A8784] px-8 py-3.5 font-sans text-[11px] font-medium tracking-widest hover:bg-[#F4F0E8] transition-colors rounded-sm shadow-sm"
+                      >
+                        Select Options
+                      </button>
+                    )}
+                  </div>
                 </div>
 
               </div>
             );
           })}
-          
-          {/* Anticipation Teaser */}
-          {products.length < 10 && (
-            <div className="mt-16 md:mt-24 max-w-2xl mx-auto text-center flex flex-col items-center px-6">
-              <div className="w-px h-10 md:h-16 bg-[#EAE5DF] mb-8"></div>
-              <span className="font-sans text-[10px] uppercase tracking-[0.3em] text-[#8A8784] mb-4">Ashley's Promise</span>
-              <p className="font-serif text-lg md:text-2xl text-[#1A1A1A] italic leading-relaxed">
-                "We are actively sourcing exclusive new imports globally. Check back soon for expanded collections."
-              </p>
-            </div>
-          )}
-          
         </div>
       </div>
     </section>

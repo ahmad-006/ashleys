@@ -2,12 +2,14 @@
 import { useQuickView } from '@/context/QuickViewContext';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useCartStore } from '@/store/useCartStore';
 
 export default function QuickViewModal() {
   const { isOpen, product, closeQuickView } = useQuickView();
   const [isRendered, setIsRendered] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [activeImage, setActiveImage] = useState(null);
+  const addItem = useCartStore((state) => state.addItem);
 
   // Reset state when product changes
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function QuickViewModal() {
   if (!isRendered || !product) return null;
 
   const currentPrice = selectedVariant?.price || product.price;
+  const currentCompareAtPrice = selectedVariant?.compareAtPrice || product.compareAtPrice;
   
   // Gather all unique images for the gallery
   const allImages = [];
@@ -115,7 +118,12 @@ export default function QuickViewModal() {
         <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
           <span className="font-sans text-[10px] uppercase tracking-[0.3em] text-[#666666] mb-3">Quick View</span>
           <h2 className="font-serif text-3xl md:text-4xl text-[#1A1A1A] mb-4">{product.name}</h2>
-          <p className="font-sans font-medium text-xl text-[#1A1A1A] tracking-[0.1em] mb-6">{currentPrice}</p>
+          <div className="flex items-center gap-3 mb-6">
+            <p className="font-sans font-medium text-xl text-[#1A1A1A] tracking-[0.1em]">Rs. {Number(currentPrice).toLocaleString()}</p>
+            {currentCompareAtPrice && currentCompareAtPrice > currentPrice && (
+              <p className="font-sans text-lg text-[#CC0000] line-through tracking-[0.1em]">Rs. {Number(currentCompareAtPrice).toLocaleString()}</p>
+            )}
+          </div>
           <p className="font-sans font-light text-[#666666] text-sm leading-relaxed mb-8 line-clamp-3">
             {product.description}
           </p>
@@ -126,7 +134,7 @@ export default function QuickViewModal() {
               <span className="font-sans text-[11px] uppercase tracking-[0.2em] text-[#1A1A1A]">Select Option</span>
               <div className="flex flex-wrap gap-3">
                 {product.variants.map((v) => {
-                  const label = v.color || v.size || v.material || v.sku;
+                  const label = [v.option1Value, v.option2Value, v.option3Value].filter(Boolean).join(" / ") || v.sku;
                   const isSelected = selectedVariant?.id === v.id;
                   return (
                     <button 
@@ -143,8 +151,14 @@ export default function QuickViewModal() {
           )}
 
           <div className="flex flex-col gap-4 mt-auto">
-            <button className="w-full bg-[#8A8784] text-white py-4 font-sans text-[12px] font-medium tracking-widest hover:bg-[#73706D] transition-all duration-300 rounded-sm shadow-sm uppercase">
-              Add to Cart {selectedVariant ? `- ${selectedVariant.color || selectedVariant.size || ''}` : ''}
+            <button 
+              onClick={() => {
+                addItem({ product, variant: selectedVariant, quantity: 1 });
+                closeQuickView();
+              }}
+              className="w-full bg-[#1A1A1A] text-white py-4 font-sans text-[12px] font-medium tracking-widest hover:bg-[#3A3532] transition-all duration-300 rounded-sm shadow-sm uppercase cursor-pointer"
+            >
+              Add to Cart {selectedVariant ? `- ${[selectedVariant.option1Value, selectedVariant.option2Value, selectedVariant.option3Value].filter(Boolean).join(" / ")}` : ''}
             </button>
             <Link href={`/product/${product.slug}`} onClick={closeQuickView} className="w-full text-center border border-[#8A8784] text-[#8A8784] py-4 font-sans text-[12px] font-medium tracking-widest hover:bg-[#F4F0E8] transition-all duration-300 rounded-sm uppercase">
               View Full Details
