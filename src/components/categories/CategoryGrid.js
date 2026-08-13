@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-export default function CategoryGrid({ title, categories }) {
+export default function CategoryGrid({ title, categories, hideViewAll = false }) {
   return (
     <section className="w-full py-8 md:py-10 bg-transparent border-b border-[#EAE5DF]/50 last:border-0">
       <div className="max-w-[1400px] mx-auto px-6 md:px-12 flex flex-col items-center text-center">
@@ -30,11 +30,13 @@ export default function CategoryGrid({ title, categories }) {
         </div>
 
         {/* View More Button Centered Underneath */}
-        <div className="mt-12 md:mt-16">
-          <Link href="/collections" className="inline-block bg-transparent text-[#1A1A1A] border border-[#1A1A1A] px-10 py-4 uppercase font-sans text-[11px] tracking-[0.25em] hover:bg-[#1A1A1A] hover:text-white transition-all duration-300">
-            View All Collections
-          </Link>
-        </div>
+        {!hideViewAll && (
+          <div className="mt-12 md:mt-16">
+            <Link href="/collections" className="inline-block bg-transparent text-[#1A1A1A] border border-[#1A1A1A] px-10 py-4 uppercase font-sans text-[11px] tracking-[0.25em] hover:bg-[#1A1A1A] hover:text-white transition-all duration-300">
+              View All Collections
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   );

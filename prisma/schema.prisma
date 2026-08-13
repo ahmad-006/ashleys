@@ -28,8 +28,14 @@ model Product {
   inventoryCount Int     @default(0) @map("inventory_count")
   isFeatured     Boolean @default(false) @map("is_featured")
   imageUrl       String? @map("image_url")
+  images         String[] @default([])
   brand          String?
   specifications Json?
+  weight         Float   @default(0) // in kg
+  
+  option1Name    String? @map("option1_name") // e.g. "Size"
+  option2Name    String? @map("option2_name") // e.g. "Color"
+  option3Name    String? @map("option3_name") // e.g. "Style"
 
   categoryId String   @map("category_id")
   category   Category @relation(fields: [categoryId], references: [id])
@@ -53,12 +59,13 @@ model ProductVariant {
   productId String  @map("product_id")
   product   Product @relation(fields: [productId], references: [id])
 
-  color    String?
-  size     String?
-  material String?
+  option1Value String? @map("option1_value") // e.g. "Large"
+  option2Value String? @map("option2_value") // e.g. "Red"
+  option3Value String? @map("option3_value") // e.g. "Bundle"
 
   price          Int?
   compareAtPrice Int?    @map("compare_at_price")
+  weight         Float?  // override product weight if necessary
   inventoryCount Int     @default(0) @map("inventory_count")
   imageUrl       String? @map("image_url")
 

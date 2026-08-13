@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 export async function toggleWishlist(productId) {
   const session = await auth();
   if (!session?.user?.id) {
-    return { error: "Please log in to add items to your wishlist.", redirect: "/login" };
+    return { error: "Please sign in to save items to your wishlist." };
   }
 
   const userId = session.user.id;

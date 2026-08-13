@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import bcrypt from "bcryptjs";
 
 export async function updateProfile(formData) {
   const session = await auth();
@@ -11,15 +12,21 @@ export async function updateProfile(formData) {
   }
 
   const name = formData.get("name");
+  const image = formData.get("image");
   
   if (!name || name.trim() === "") {
     throw new Error("Name cannot be empty");
   }
 
   try {
+    const dataToUpdate = { name: name.trim() };
+    if (image) {
+      dataToUpdate.image = image;
+    }
+
     await prisma.user.update({
       where: { email: session.user.email },
-      data: { name: name.trim() }
+      data: dataToUpdate
     });
 
     revalidatePath("/account");
@@ -89,5 +96,49 @@ export async function removeAddress(addressId) {
     return { success: true };
   } catch (error) {
     return { error: "Failed to delete address" };
+  }
+}
+
+export async function changePassword(formData) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { error: "Unauthorized" };
+  }
+
+  const currentPassword = formData.get("currentPassword");
+  const newPassword = formData.get("newPassword");
+  
+  if (!currentPassword || !newPassword) {
+    return { error: "Both current and new passwords are required." };
+  }
+
+  if (newPassword.length < 6) {
+    return { error: "New password must be at least 6 characters long." };
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id }
+    });
+
+    if (!user || !user.password) {
+      return { error: "Account does not have a password set (you may have logged in with Google)." };
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return { error: "Current password is incorrect." };
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: { password: hashedPassword }
+    });
+
+    return { success: true };
+  } catch (error) {
+    return { error: "Failed to change password." };
   }
 }

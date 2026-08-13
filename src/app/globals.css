@@ -9,6 +9,21 @@
     scrollbar-width: none;
 }
 
+/* Custom Elegant Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #EAE5DF;
+  border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #A39B8E;
+}
+
 :root {
   --background: #FDFBF7;
   --foreground: #1A1A1A;

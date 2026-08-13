@@ -1,95 +1,104 @@
-import { PrismaClient } from '@prisma/client';
-const prisma = new PrismaClient();
+require('dotenv').config();
+const { PrismaClient } = require('@prisma/client');
+const { Pool } = require('pg');
+const { PrismaPg } = require('@prisma/adapter-pg');
+
+const connectionString = process.env.DATABASE_URL;
+const pool = new Pool({ connectionString });
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
+
+const categoriesData = [
+  { name: "Women's Fashion", slug: "womens-fashion" },
+  { name: "Men's Fashion", slug: "mens-fashion" },
+  { name: "Home Elegance", slug: "home-elegance" },
+  { name: "Jewelry & Watches", slug: "jewelry-watches" },
+  { name: "Beauty & Fragrance", slug: "beauty-fragrance" },
+  { name: "Leather Goods", slug: "leather-goods" },
+  { name: "Accessories", slug: "accessories" },
+  { name: "Exclusive Collectibles", slug: "exclusive-collectibles" }
+];
+
+const brands = ["Ashley's", "Gucci", "Chanel", "Tom Ford", "Hermes", "Cartier", "Armani Prive"];
 
 async function main() {
-  console.log("Seeding users and reviews...");
-
-  // 1. Create Users
-  const user1 = await prisma.user.upsert({
-    where: { email: 'elena.r@example.com' },
-    update: {},
-    create: {
-      email: 'elena.r@example.com',
-      name: 'Elena R.',
-      role: 'CUSTOMER',
-    },
-  });
+  console.log('Truncating tables safely (cascades to delete all products and variants)...');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE categories, products CASCADE;');
   
-  const user2 = await prisma.user.upsert({
-    where: { email: 'michaels@example.com' },
-    update: {},
-    create: {
-      email: 'michaels@example.com',
-      name: 'Michael S.',
-      role: 'CUSTOMER',
-    },
-  });
-
-  const user3 = await prisma.user.upsert({
-    where: { email: 'sarah.v@example.com' },
-    update: {},
-    create: {
-      email: 'sarah.v@example.com',
-      name: 'Sarah V.',
-      role: 'CUSTOMER',
-    },
-  });
-
-  const user4 = await prisma.user.upsert({
-    where: { email: 'jessica.m@example.com' },
-    update: {},
-    create: {
-      email: 'jessica.m@example.com',
-      name: 'Jessica M.',
-      role: 'CUSTOMER',
-    },
-  });
-
-  console.log("Users created successfully.");
-
-  // 2. Fetch the products
-  const products = await prisma.product.findMany();
-  
-  if (products.length < 2) {
-    console.error("Error: Products not found. Please ensure your products exist.");
-    return;
+  console.log('Creating categories...');
+  const createdCats = [];
+  for (const c of categoriesData) {
+    const cat = await prisma.category.create({ data: c });
+    createdCats.push(cat);
   }
 
-  const gown = products.find(p => p.slug === 'silk-gown') || products[0];
-  const bag = products.find(p => p.slug === 'leather-bag') || products[1];
-
-  // 3. Clear existing reviews to prevent duplicates if ran multiple times
-  await prisma.review.deleteMany();
-
-  // 4. Create Reviews
-  const reviewsData = [
-    // Reviews for Gown
-    { rating: 5, title: 'Absolutely Stunning', comment: 'The quality of the silk is unmatched. It drapes beautifully and feels so luxurious against the skin. Wore it to a gala and got compliments all night.', userId: user1.id, productId: gown.id, createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) },
-    { rating: 5, title: 'Perfect fit', comment: 'I was worried about buying a gown online but the fit is phenomenal. Truly true to size.', userId: user2.id, productId: gown.id, createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) },
-    { rating: 4, title: 'Beautiful color', comment: 'The color is slightly richer in person than in the photos. The only reason for 4 stars is that it wrinkles a bit easily.', userId: user3.id, productId: gown.id, createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000) },
-    { rating: 5, title: 'Worth every penny', comment: 'This is an heirloom piece. The craftsmanship is pristine.', userId: user4.id, productId: gown.id, createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
-    { rating: 4, title: 'Very elegant', comment: 'Love the neckline and the way it falls. A bit long for me (I am 5\\'3) so I had to get it hemmed.', userId: user1.id, productId: gown.id, createdAt: new Date(Date.now() - 32 * 24 * 60 * 60 * 1000) },
-    
-    // Reviews for Bag
-    { rating: 5, title: 'My new everyday bag', comment: 'The leather is buttery soft and the gold hardware feels very substantial. Perfectly fits my phone, wallet, and keys.', userId: user3.id, productId: bag.id, createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000) },
-    { rating: 4, title: 'Great quality', comment: 'Really beautiful bag, the stitching is perfect. Just wish the strap was a tiny bit longer.', userId: user1.id, productId: bag.id, createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) },
-    { rating: 5, title: 'Exceeded expectations', comment: 'I have bags from luxury houses that cost 5x this amount and this holds its own. Highly recommend.', userId: user4.id, productId: bag.id, createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
-    { rating: 3, title: 'Nice but small', comment: 'The quality is undeniably good, but it is a bit smaller than I anticipated. Make sure to check the dimensions.', userId: user2.id, productId: bag.id, createdAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) },
-    { rating: 5, title: 'A timeless classic', comment: 'I get compliments every time I wear it. It elevates even a simple jeans and t-shirt outfit.', userId: user3.id, productId: bag.id, createdAt: new Date(Date.now() - 21 * 24 * 60 * 60 * 1000) },
+  console.log('Generating 100 new products with dynamic variants...');
+  
+  const optionsTypes = [
+    { name1: 'Size', name2: 'Color', values1: ['S', 'M', 'L'], values2: ['Black', 'White', 'Red'] },
+    { name1: 'Capacity', name2: null, values1: ['50ml', '100ml', '200ml'], values2: [] },
+    { name1: 'Material', name2: 'Style', values1: ['Leather', 'Suede'], values2: ['Classic', 'Modern'] },
+    { name1: 'Bundle', name2: null, values1: ['Standard', 'With Case', 'Premium Kit'], values2: [] }
   ];
 
-  await prisma.review.createMany({
-    data: reviewsData
-  });
+  for (let i = 1; i <= 100; i++) {
+    const cat = createdCats[i % createdCats.length];
+    const brand = brands[i % brands.length];
+    const optType = optionsTypes[i % optionsTypes.length];
+    
+    const basePrice = Math.floor(Math.random() * 50000) + 10000;
+    
+    const product = await prisma.product.create({
+      data: {
+        name: `${brand} Signature Item ${i}`,
+        slug: `${brand.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-item-${i}`,
+        description: `Experience the epitome of luxury with this handcrafted piece from ${brand}.`,
+        price: basePrice,
+        inventoryCount: Math.floor(Math.random() * 50) + 10,
+        categoryId: cat.id,
+        brand: brand,
+        weight: parseFloat((Math.random() * 2 + 0.5).toFixed(2)),
+        imageUrl: `https://picsum.photos/seed/productnew-${i}/800/1000`,
+        option1Name: optType.name1,
+        option2Name: optType.name2,
+        option3Name: null,
+      }
+    });
 
-  console.log("10 Reviews created successfully!");
+    const variants = [];
+    if (optType.name2) {
+      for (const v1 of optType.values1) {
+        for (const v2 of optType.values2) {
+          variants.push({
+            productId: product.id,
+            sku: `SKU-${product.id.substring(0,6)}-${v1}-${v2}`.toUpperCase(),
+            option1Value: v1,
+            option2Value: v2,
+            price: basePrice + Math.floor(Math.random() * 5000),
+            inventoryCount: 15,
+            weight: parseFloat((Math.random() * 0.5).toFixed(2)) // Sometimes variants have extra weight
+          });
+        }
+      }
+    } else {
+      for (const v1 of optType.values1) {
+        variants.push({
+          productId: product.id,
+          sku: `SKU-${product.id.substring(0,6)}-${v1}`.toUpperCase(),
+          option1Value: v1,
+          price: basePrice + Math.floor(Math.random() * 5000),
+          inventoryCount: 15,
+          weight: parseFloat((Math.random() * 0.5).toFixed(2))
+        });
+      }
+    }
+    
+    await prisma.productVariant.createMany({ data: variants });
+  }
+
+  console.log('Seeded 100 products and their variants successfully!');
 }
 
 main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+  .catch(console.error)
+  .finally(() => prisma.$disconnect());

@@ -2,11 +2,16 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useCartStore } from "@/store/useCartStore";
+import { mergeCartWithDb } from "@/app/actions/cart";
 
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "/account";
+  
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -28,8 +33,12 @@ export default function LoginForm() {
       if (result?.error) {
         setError("Invalid email or password. Please try again.");
       } else {
-        router.push("/");
-        router.refresh();
+        // Merge guest cart items into DB before redirecting
+        const guestItems = useCartStore.getState().items;
+        if (guestItems.length > 0) {
+          await mergeCartWithDb(guestItems);
+        }
+        window.location.href = callbackUrl;
       }
     } catch (err) {
       setError("An unexpected error occurred.");
@@ -39,7 +48,7 @@ export default function LoginForm() {
   };
 
   const handleGoogleLogin = () => {
-    signIn("google", { callbackUrl: "/" });
+    signIn("google", { callbackUrl });
   };
 
   return (
@@ -119,7 +128,7 @@ export default function LoginForm() {
       </button>
 
       <div className="mt-8 text-center">
-        <span className="font-sans text-xs text-[#666666]">Don't have an account? </span>
+        <span className="font-sans text-xs text-[#666666]">Don&apos;t have an account? </span>
         <Link href="/register" className="font-sans text-xs text-[#1A1A1A] underline font-medium hover:text-[#8A8784] transition-colors">Create one</Link>
       </div>
     </div>

@@ -2,6 +2,9 @@ import "./globals.css";
 import Header from "@/components/layout/Header";
 import { prisma } from '@/lib/db';
 import ClientProviders from "@/components/providers/ClientProviders";
+import { Toaster } from 'sonner';
+import CartDrawer from '@/components/cart/CartDrawer';
+import CartSync from '@/components/cart/CartSync';
 
 export const metadata = {
   title: "Ashley's | Quality Worth Finding",
@@ -11,23 +14,38 @@ export const metadata = {
   },
 };
 
-export default async function RootLayout({ children }) {
-  const categories = await prisma.category.findMany({ 
-    take: 8,
-    orderBy: { name: 'asc' }
-  });
+import { unstable_cache } from 'next/cache';
 
-  const totalProductsCount = await prisma.product.count();
+const getLayoutData = unstable_cache(
+  async () => {
+    const [categories, totalProductsCount] = await Promise.all([
+      prisma.category.findMany({ 
+        take: 8,
+        orderBy: { name: 'asc' }
+      }),
+      prisma.product.count()
+    ]);
+    return { categories, totalProductsCount };
+  },
+  ['layout-data'],
+  { revalidate: 3600, tags: ['categories', 'products'] }
+);
+
+export default async function RootLayout({ children }) {
+  const { categories, totalProductsCount } = await getLayoutData();
 
   return (
     <html
       lang="en"
       className="h-full scroll-smooth"
     >
-      <body className="min-h-full flex flex-col font-sans antialiased">
+      <body className="min-h-full flex flex-col font-sans antialiased" suppressHydrationWarning>
         <ClientProviders>
+          <CartSync />
+          <CartDrawer />
           <Header categories={categories} totalProductsCount={totalProductsCount} />
           <main className="flex-1 w-full">{children}</main>
+          <Toaster />
         </ClientProviders>
       </body>
     </html>

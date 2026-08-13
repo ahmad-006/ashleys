@@ -1,16 +1,22 @@
 "use client";
 
-import { useState, useTransition, useOptimistic } from "react";
+import { useState, useTransition, useOptimistic, useRef } from "react";
 import Link from "next/link";
 import LogoutButton from "@/components/auth/LogoutButton";
-import { updateProfile, addAddress, removeAddress } from "@/app/actions/user";
+import { updateProfile, addAddress, removeAddress, changePassword } from "@/app/actions/user";
+import { CldUploadWidget } from "next-cloudinary";
 
 export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
   const [activeTab, setActiveTab] = useState('profile');
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [uploadedAvatarUrl, setUploadedAvatarUrl] = useState(user.image || "");
   const [isAddingAddress, setIsAddingAddress] = useState(false);
   const [addressToDelete, setAddressToDelete] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const [orderView, setOrderView] = useState('active');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [passwordMsg, setPasswordMsg] = useState(null);
+  const passwordFormRef = useRef(null);
   const [isPending, startTransition] = useTransition();
 
   // Optimistic UI States
@@ -39,8 +45,24 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
     startTransition(async () => {
       setOptimisticName(newName);
       const res = await updateProfile(formData);
-      if (res?.success) setIsEditingProfile(false);
+      if (res?.success) {
+        setIsEditingProfile(false);
+      }
       else if (res?.error) setErrorMsg(res.error);
+    });
+  };
+
+  const handleChangePassword = (formData) => {
+    setPasswordMsg(null);
+    startTransition(async () => {
+      const res = await changePassword(formData);
+      if (res?.success) {
+        setPasswordMsg({ type: 'success', text: 'Password successfully changed.' });
+        setIsChangingPassword(false);
+        if (passwordFormRef.current) passwordFormRef.current.reset();
+      } else if (res?.error) {
+        setPasswordMsg({ type: 'error', text: res.error });
+      }
     });
   };
 
@@ -103,6 +125,20 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
               <LogoutButton />
             </div>
           </div>
+
+          {/* Admin Access Block moved outside the horizontal scroll container for mobile */}
+          {user.role === 'ADMIN' && (
+            <div className="mt-6 md:mt-8 border-t border-[#EAE5DF] pt-6 md:pt-8">
+              <p className="font-serif text-sm text-[#1A1A1A] mb-3 capitalize normal-case tracking-normal">Administrator Access</p>
+              <Link 
+                href="/admin" 
+                className="flex items-center justify-between bg-[#1A1A1A] text-white p-4 hover:bg-[#3A3532] transition-colors rounded-sm group"
+              >
+                <span className="font-sans text-[10px] uppercase tracking-widest">Admin Dashboard</span>
+                <svg className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
+              </Link>
+            </div>
+          )}
         </div>
       </aside>
 
@@ -115,7 +151,7 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
             <div className="flex justify-between items-end mb-6">
               <h2 className="font-serif text-2xl text-[#1A1A1A]">Profile Details</h2>
               {!isEditingProfile && (
-                <button onClick={() => { setIsEditingProfile(true); setErrorMsg(""); }} className="font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] underline hover:text-[#8A8784] transition-colors cursor-pointer">
+                <button onClick={() => { setIsEditingProfile(true); setErrorMsg(""); }} className="px-5 py-2 border border-[#EAE5DF] text-[#1A1A1A] hover:bg-[#FDFBF7] hover:border-[#1A1A1A] font-sans text-[10px] uppercase tracking-widest transition-all rounded-sm cursor-pointer">
                   Edit Profile
                 </button>
               )}
@@ -127,50 +163,143 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
               </div>
             )}
 
-            <div className="bg-white p-8 border border-[#EAE5DF] flex flex-col gap-4">
-              {isEditingProfile ? (
-                <form action={handleUpdateProfile} className="flex flex-col gap-6">
-                  <div>
-                    <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Full Name</label>
-                    <input 
-                      type="text" 
-                      name="name" 
-                      defaultValue={optimisticName || ''} 
-                      required
-                      disabled={isPending}
-                      className="w-full border-b border-[#EAE5DF] py-2 font-sans text-sm text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent"
-                    />
+            <div className="bg-white p-8 md:p-10 border border-[#EAE5DF] shadow-sm">
+              <div className="flex flex-col md:flex-row gap-10 items-start">
+                
+                {/* Avatar Section */}
+                <div className="flex flex-col items-center gap-4 shrink-0">
+                  <div className="w-32 h-32 md:w-40 md:h-40 rounded-full border border-[#EAE5DF] bg-[#F4F0E8] overflow-hidden relative group shadow-inner">
+                    {(uploadedAvatarUrl || user.image) ? (
+                      <img src={uploadedAvatarUrl || user.image} alt={optimisticName || 'User'} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center font-serif text-5xl text-[#8A8784] uppercase bg-[#FDFBF7]">
+                        {(optimisticName || 'U').charAt(0)}
+                      </div>
+                    )}
+                    
+                    {isEditingProfile && (
+                      <CldUploadWidget
+                        signatureEndpoint="/api/cloudinary/sign"
+                        options={{ folder: "ashleys_avatars", multiple: false, maxFiles: 1, cropping: true, clientAllowedFormats: ["jpeg", "png", "jpg", "webp"] }}
+                        onSuccess={(result) => { if (result?.info?.secure_url) setUploadedAvatarUrl(result.info.secure_url); }}
+                      >
+                        {({ open }) => (
+                          <button 
+                            type="button" 
+                            onClick={(e) => { e.preventDefault(); open(); }}
+                            className="absolute inset-0 bg-black/60 text-white flex justify-center items-center opacity-0 group-hover:opacity-100 transition-opacity font-sans text-[10px] uppercase tracking-widest cursor-pointer backdrop-blur-sm"
+                          >
+                            Change Photo
+                          </button>
+                        )}
+                      </CldUploadWidget>
+                    )}
                   </div>
-                  <div>
-                    <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Email Address</label>
-                    <input 
-                      type="email" 
-                      value={user.email} 
-                      disabled
-                      className="w-full border-b border-[#EAE5DF] py-2 font-sans text-sm text-[#8A8784] bg-transparent cursor-not-allowed"
-                    />
-                    <p className="font-sans text-[9px] mt-1 text-[#8A8784]">Email cannot be changed.</p>
+                  {isEditingProfile && (
+                    <p className="font-sans text-[9px] uppercase tracking-widest text-[#8A8784] text-center px-4">
+                      Hover image to upload <br/> a new avatar
+                    </p>
+                  )}
+                </div>
+
+                {/* Form Details Section */}
+                <div className="flex-1 w-full max-w-md flex flex-col gap-4 mt-2 md:mt-4">
+                  {isEditingProfile ? (
+                    <form action={handleUpdateProfile} className="flex flex-col gap-8">
+                      <input type="hidden" name="image" value={uploadedAvatarUrl || user.image || ''} />
+                      <div>
+                        <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-3">Full Name</label>
+                        <input 
+                          type="text" 
+                          name="name" 
+                          defaultValue={optimisticName || ''} 
+                          required
+                          disabled={isPending}
+                          className="w-full border-b border-[#EAE5DF] pb-2 font-sans text-lg text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent placeholder-[#EAE5DF]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-3">Email Address</label>
+                        <input 
+                          type="email" 
+                          value={user.email} 
+                          disabled
+                          className="w-full border-b border-[#EAE5DF] pb-2 font-sans text-lg text-[#8A8784] bg-transparent cursor-not-allowed"
+                        />
+                        <p className="font-sans text-[9px] mt-2 text-[#8A8784] uppercase tracking-wider">Email cannot be changed.</p>
+                      </div>
+                      <div className="flex gap-4 mt-4">
+                        <button type="submit" disabled={isPending} className="bg-[#1A1A1A] text-white px-8 py-3.5 font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors disabled:opacity-50 rounded-sm shadow-sm">
+                          {isPending ? 'Saving...' : 'Save Profile'}
+                        </button>
+                        <button type="button" onClick={() => { setIsEditingProfile(false); setUploadedAvatarUrl(user.image || ""); }} disabled={isPending} className="border border-[#EAE5DF] px-8 py-3.5 font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] hover:bg-[#F5F5F5] hover:border-[#1A1A1A] transition-all disabled:opacity-50 rounded-sm">
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="space-y-8">
+                      <div>
+                        <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Full Name</p>
+                        <p className="font-serif text-2xl text-[#1A1A1A]">{optimisticName || 'Not provided'}</p>
+                      </div>
+                      <div>
+                        <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Email Address</p>
+                        <p className="font-sans text-lg text-[#1A1A1A]">{user.email}</p>
+                      </div>
+                      <div className="pt-6 border-t border-[#EAE5DF]">
+                        <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Account Status</p>
+                        <div className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-[#1A1A1A]"></span>
+                          <span className="font-sans text-xs text-[#1A1A1A] uppercase tracking-widest">Active Member</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Change Password Block */}
+            <div className="mt-8">
+              <div className="flex justify-between items-end mb-6">
+                <h2 className="font-serif text-2xl text-[#1A1A1A]">Change Password</h2>
+                {!isChangingPassword && (
+                  <button onClick={() => { setIsChangingPassword(true); setPasswordMsg(null); }} className="px-4 py-2 border border-[#EAE5DF] text-[#1A1A1A] hover:bg-[#FDFBF7] hover:border-[#1A1A1A] font-sans text-[10px] uppercase tracking-widest transition-all rounded-sm cursor-pointer">
+                    Change Password
+                  </button>
+                )}
+              </div>
+              
+              {passwordMsg && (
+                <div className={`mb-4 p-4 font-sans text-xs border ${passwordMsg.type === 'error' ? 'bg-[#FFF5F5] border-[#FFCCCC] text-[#CC0000]' : 'bg-[#F0FFF4] border-[#C6F6D5] text-[#22543D]'}`}>
+                  {passwordMsg.text}
+                </div>
+              )}
+
+              {isChangingPassword && (
+                <div className="bg-white p-8 border border-[#EAE5DF]">
+                  <div className="max-w-md flex flex-col gap-4">
+                    <form action={handleChangePassword} ref={passwordFormRef} className="flex flex-col gap-6">
+                      <div>
+                        <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Current Password</label>
+                        <input type="password" name="currentPassword" required disabled={isPending} className="w-full border-b border-[#EAE5DF] py-2 font-sans text-sm text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent" />
+                      </div>
+                      <div>
+                        <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">New Password</label>
+                        <input type="password" name="newPassword" required disabled={isPending} className="w-full border-b border-[#EAE5DF] py-2 font-sans text-sm text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent" />
+                      </div>
+                      <div className="flex gap-4 mt-2">
+                        <button type="submit" disabled={isPending} className="bg-[#1A1A1A] text-white px-6 py-3 font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors disabled:opacity-50">
+                          {isPending ? 'Updating...' : 'Update Password'}
+                        </button>
+                        <button type="button" onClick={() => setIsChangingPassword(false)} disabled={isPending} className="border border-[#EAE5DF] px-6 py-3 font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] hover:bg-[#F5F5F5] transition-colors disabled:opacity-50">
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
                   </div>
-                  <div className="flex gap-4 mt-2">
-                    <button type="submit" disabled={isPending} className="bg-[#1A1A1A] text-white px-6 py-3 font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors disabled:opacity-50">
-                      {isPending ? 'Saving...' : 'Save Changes'}
-                    </button>
-                    <button type="button" onClick={() => setIsEditingProfile(false)} disabled={isPending} className="border border-[#EAE5DF] px-6 py-3 font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] hover:bg-[#F5F5F5] transition-colors disabled:opacity-50">
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <>
-                  <div>
-                    <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Full Name</p>
-                    <p className="font-sans text-sm text-[#1A1A1A]">{optimisticName || 'Not provided'}</p>
-                  </div>
-                  <div>
-                    <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Email Address</p>
-                    <p className="font-sans text-sm text-[#1A1A1A]">{user.email}</p>
-                  </div>
-                </>
+                </div>
               )}
             </div>
           </section>
@@ -178,84 +307,116 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
 
         {/* Orders Section */}
         {activeTab === 'orders' && (
-          <div className="flex flex-col gap-16 animate-in fade-in duration-300">
-            {/* Pending Orders Section */}
-            {pendingOrders.length > 0 && (
-              <section id="pending" className="border-t border-[#EAE5DF] pt-12">
-                <h2 className="font-serif text-2xl text-[#1A1A1A] mb-6 flex items-center gap-3">
-                  Active Orders <span className="bg-[#1A1A1A] text-white text-[10px] font-sans px-2 py-1 rounded-full">{pendingOrders.length}</span>
-                </h2>
-                <div className="flex flex-col gap-6">
-                  {pendingOrders.map(order => (
-                    <div key={order.id} className="bg-white border border-[#EAE5DF] p-6">
-                      <div className="flex justify-between items-start mb-6 border-b border-[#EAE5DF] pb-4">
-                        <div>
-                          <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Order #{order.id.slice(0, 8)}</p>
-                          <p className="font-sans text-xs text-[#1A1A1A]">{new Date(order.createdAt).toLocaleDateString()}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Status</p>
-                          <p className="font-sans text-xs font-medium text-[#D4AF37] uppercase tracking-widest">{order.status}</p>
-                        </div>
-                      </div>
-                      
-                      <div className="flex flex-col gap-4">
-                        {order.orderItems.map(item => (
-                          <div key={item.id} className="flex gap-4 items-center">
-                            <div className="w-16 h-20 bg-[#F5F5F5] overflow-hidden flex-shrink-0">
-                              {item.product.imageUrl && (
-                                <img src={item.product.imageUrl} alt={item.product.name} className="w-full h-full object-cover" />
-                              )}
-                            </div>
-                            <div className="flex-1">
-                              <h4 className="font-sans text-xs text-[#1A1A1A] mb-1">{item.product.name}</h4>
-                              <p className="font-sans text-[10px] text-[#666666]">Qty: {item.quantity}</p>
-                            </div>
-                            <p className="font-sans text-xs text-[#1A1A1A]">Rs. {item.priceAtPurchase.toLocaleString()}</p>
+          <div className="flex flex-col pt-12 animate-in fade-in duration-300">
+            {/* Horizontal Tabs for Orders */}
+            <div className="flex gap-8 border-b border-[#EAE5DF] mb-8 pb-4">
+              <button 
+                onClick={() => setOrderView('active')}
+                className={`font-sans text-xs uppercase tracking-widest transition-colors ${orderView === 'active' ? 'text-[#1A1A1A] font-medium' : 'text-[#8A8784] hover:text-[#1A1A1A]'}`}
+              >
+                Active Orders ({pendingOrders.length})
+              </button>
+              <button 
+                onClick={() => setOrderView('past')}
+                className={`font-sans text-xs uppercase tracking-widest transition-colors ${orderView === 'past' ? 'text-[#1A1A1A] font-medium' : 'text-[#8A8784] hover:text-[#1A1A1A]'}`}
+              >
+                Past Orders ({pastOrders.length})
+              </button>
+            </div>
+
+            {/* Active Orders View */}
+            {orderView === 'active' && (
+              <section id="pending" className="animate-in fade-in duration-300">
+                {pendingOrders.length === 0 ? (
+                  <p className="font-sans text-sm text-[#666666]">No active orders.</p>
+                ) : (
+                  <div className="flex flex-col gap-6">
+                    {pendingOrders.map(order => (
+                      <div key={order.id} className="bg-white border border-[#EAE5DF] p-6">
+                        <div className="flex justify-between items-start mb-6 border-b border-[#EAE5DF] pb-4">
+                          <div>
+                            <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Order #{order.id.slice(0, 8)}</p>
+                            <p className="font-sans text-xs text-[#1A1A1A]">{new Date(order.createdAt).toLocaleDateString()}</p>
                           </div>
-                        ))}
+                          <div className="text-right">
+                            <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Status</p>
+                            <p className="font-sans text-xs font-medium text-[#D4AF37] uppercase tracking-widest">{order.status}</p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex flex-col gap-4">
+                          {order.orderItems.map(item => (
+                            <div key={item.id} className="flex gap-4 items-center">
+                              <div className="w-16 h-20 bg-[#F5F5F5] overflow-hidden flex-shrink-0">
+                                {item.product.imageUrl && (
+                                  <img src={item.product.imageUrl} alt={item.product.name} className="w-full h-full object-cover mix-blend-multiply" />
+                                )}
+                              </div>
+                              <div className="flex-1">
+                                <h4 className="font-sans text-xs text-[#1A1A1A] mb-1">{item.product.name}</h4>
+                                <p className="font-sans text-[10px] text-[#666666]">Qty: {item.quantity}</p>
+                              </div>
+                              <p className="font-sans text-xs text-[#1A1A1A]">Rs. {item.priceAtPurchase.toLocaleString()}</p>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-6 pt-4 border-t border-[#EAE5DF] flex justify-between items-center">
+                          <span className="font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A]">Total</span>
+                          <span className="font-sans text-sm font-medium text-[#1A1A1A]">Rs. {order.totalAmount.toLocaleString()}</span>
+                        </div>
                       </div>
-                      <div className="mt-6 pt-4 border-t border-[#EAE5DF] flex justify-between items-center">
-                        <span className="font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A]">Total</span>
-                        <span className="font-sans text-sm font-medium text-[#1A1A1A]">Rs. {order.totalAmount.toLocaleString()}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </section>
             )}
 
-            {/* Past Orders Section */}
-            <section id="orders-past" className="border-t border-[#EAE5DF] pt-12">
-              <h2 className="font-serif text-2xl text-[#1A1A1A] mb-6">Order History</h2>
-              {pastOrders.length === 0 && pendingOrders.length === 0 ? (
-                <div className="bg-white p-12 border border-[#EAE5DF] text-center">
-                  <p className="font-sans text-sm text-[#666666] mb-6">You haven't placed any orders yet.</p>
-                  <Link href="/collections" className="inline-block bg-[#1A1A1A] text-white px-8 py-4 font-sans text-xs uppercase tracking-[0.2em] hover:bg-[#3A3532] transition-colors">
-                    Start Shopping
-                  </Link>
-                </div>
-              ) : pastOrders.length === 0 ? (
-                <p className="font-sans text-sm text-[#666666]">No past orders.</p>
-              ) : (
-                <div className="flex flex-col gap-6">
-                  {pastOrders.map(order => (
-                    <div key={order.id} className="bg-white border border-[#EAE5DF] p-6 opacity-75 hover:opacity-100 transition-opacity">
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Order #{order.id.slice(0, 8)}</p>
-                          <p className="font-sans text-xs text-[#1A1A1A]">{new Date(order.createdAt).toLocaleDateString()}</p>
+            {/* Past Orders View */}
+            {orderView === 'past' && (
+              <section id="orders-past" className="animate-in fade-in duration-300">
+                {pastOrders.length === 0 ? (
+                  <p className="font-sans text-sm text-[#666666]">No past orders.</p>
+                ) : (
+                  <div className="flex flex-col gap-6">
+                    {pastOrders.map(order => (
+                      <div key={order.id} className="bg-white border border-[#EAE5DF] p-6 opacity-80 hover:opacity-100 transition-opacity">
+                        <div className="flex justify-between items-start mb-6 border-b border-[#EAE5DF] pb-4">
+                          <div>
+                            <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Order #{order.id.slice(0, 8)}</p>
+                            <p className="font-sans text-xs text-[#1A1A1A]">{new Date(order.createdAt).toLocaleDateString()}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Status</p>
+                            <p className="font-sans text-xs font-medium text-[#1A1A1A] uppercase tracking-widest">{order.status}</p>
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <p className="font-sans text-sm font-medium text-[#1A1A1A] mb-1">Rs. {order.totalAmount.toLocaleString()}</p>
-                          <p className="font-sans text-[10px] uppercase tracking-widest text-[#666666]">{order.status}</p>
+                        
+                        <div className="flex flex-col gap-4">
+                          {order.orderItems.map(item => (
+                            <div key={item.id} className="flex gap-4 items-center">
+                              <div className="w-16 h-20 bg-[#F5F5F5] overflow-hidden flex-shrink-0">
+                                {item.product.imageUrl && (
+                                  <img src={item.product.imageUrl} alt={item.product.name} className="w-full h-full object-cover mix-blend-multiply" />
+                                )}
+                              </div>
+                              <div className="flex-1">
+                                <h4 className="font-sans text-xs text-[#1A1A1A] mb-1">{item.product.name}</h4>
+                                <p className="font-sans text-[10px] text-[#666666]">Qty: {item.quantity}</p>
+                              </div>
+                              <p className="font-sans text-xs text-[#1A1A1A]">Rs. {item.priceAtPurchase.toLocaleString()}</p>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-6 pt-4 border-t border-[#EAE5DF] flex justify-between items-center">
+                          <span className="font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A]">Total</span>
+                          <span className="font-sans text-sm font-medium text-[#1A1A1A]">Rs. {order.totalAmount.toLocaleString()}</span>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
           </div>
         )}
 
@@ -265,7 +426,7 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
             <div className="flex justify-between items-end mb-6">
               <h2 className="font-serif text-2xl text-[#1A1A1A]">Saved Addresses</h2>
               {!isAddingAddress && (
-                <button onClick={() => { setIsAddingAddress(true); setErrorMsg(""); }} className="font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] underline hover:text-[#8A8784] transition-colors cursor-pointer">
+                <button onClick={() => { setIsAddingAddress(true); setErrorMsg(""); }} className="px-5 py-2.5 bg-[#1A1A1A] text-white hover:bg-[#3A3532] font-sans text-[10px] uppercase tracking-widest transition-all rounded-sm cursor-pointer shadow-sm">
                   + Add New
                 </button>
               )}
@@ -339,9 +500,9 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
                       {address.postalCode}<br/>
                       {address.country}
                     </p>
-                    <div className="mt-6 flex gap-4">
-                      <button className="font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] underline hover:text-[#8A8784] transition-colors cursor-pointer">Edit</button>
-                      <button onClick={() => setAddressToDelete(address.id)} disabled={isPending} className="font-sans text-[10px] uppercase tracking-widest text-[#FF4444] underline hover:text-[#CC0000] transition-colors cursor-pointer disabled:opacity-50">Remove</button>
+                    <div className="mt-6 flex gap-3">
+                      <button className="px-3 py-1.5 border border-[#EAE5DF] text-[#1A1A1A] hover:bg-[#FDFBF7] hover:border-[#1A1A1A] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm cursor-pointer">Edit</button>
+                      <button onClick={() => setAddressToDelete(address.id)} disabled={isPending} className="px-3 py-1.5 border border-[#FFE5E5] text-[#CC0000] hover:bg-[#FFF5F5] hover:border-[#CC0000] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm disabled:opacity-50 cursor-pointer">Remove</button>
                     </div>
                   </div>
                 ))}

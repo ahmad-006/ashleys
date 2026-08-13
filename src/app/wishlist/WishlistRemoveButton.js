@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { toggleWishlist } from "@/app/actions/wishlist";
-import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export default function WishlistRemoveButton({ productId, onRemove }) {
   const [isPending, startTransition] = useTransition();
@@ -14,11 +14,7 @@ export default function WishlistRemoveButton({ productId, onRemove }) {
     startTransition(async () => {
       const res = await toggleWishlist(productId);
       if (res?.error) {
-        if (res.redirect) {
-          router.push(res.redirect);
-        } else {
-          alert(res.error);
-        }
+        toast.error(res.error);
       }
     });
   };

@@ -1,14 +1,16 @@
 import { prisma } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import ProductClient from '@/components/products/ProductClient';
+import { auth } from '@/auth';
 
-// Ensure dynamic rendering to fetch latest product data
-export const dynamic = 'force-dynamic';
+import { cacheLife, cacheTag } from 'next/cache';
 
-export default async function ProductPage({ params }) {
-  const { slug } = await params;
-
-  const product = await prisma.product.findUnique({
+async function getProductData(slug) {
+  "use cache";
+  cacheLife('hours');
+  cacheTag(`product-${slug}`);
+  
+  return await prisma.product.findUnique({
     where: { slug },
     include: {
       category: true,
@@ -19,14 +21,43 @@ export default async function ProductPage({ params }) {
       }
     }
   });
+}
+
+export default async function ProductPage({ params }) {
+  const { slug } = await params;
+  const product = await getProductData(slug);
 
   if (!product) {
     notFound();
   }
 
+  // Determine wishlist and review status dynamically without busting the product data cache
+  const session = await auth();
+  let isWishlisted = false;
+  let existingReview = null;
+  
+  if (session?.user?.id) {
+    const [wishlistItem, review] = await Promise.all([
+      prisma.wishlistItem.findFirst({
+        where: {
+          productId: product.id,
+          wishlist: { userId: session.user.id }
+        }
+      }),
+      prisma.review.findFirst({
+        where: {
+          productId: product.id,
+          userId: session.user.id
+        }
+      })
+    ]);
+    isWishlisted = !!wishlistItem;
+    existingReview = review;
+  }
+
   return (
     <main className="w-full min-h-screen bg-[#FDFBF7] pt-16 lg:pt-20 pb-16">
-      <ProductClient product={product} />
+      <ProductClient product={{ ...product, isWishlisted, existingReview }} />
     </main>
   );
 }

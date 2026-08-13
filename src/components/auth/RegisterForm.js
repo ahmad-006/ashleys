@@ -2,17 +2,26 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useCartStore } from "@/store/useCartStore";
+import { mergeCartWithDb } from "@/app/actions/cart";
 
 export default function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl") || "/account";
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const handleGoogleLogin = () => {
+    signIn("google", { callbackUrl });
+  };
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -32,14 +41,23 @@ export default function RegisterForm() {
       }
 
       // Automatically sign in the user after successful registration
-      await signIn("credentials", {
+      const loginResult = await signIn("credentials", {
         email,
         password,
         redirect: false,
       });
 
-      router.push("/");
-      router.refresh();
+      if (!loginResult?.error) {
+        // Merge guest cart items into DB before redirecting
+        const guestItems = useCartStore.getState().items;
+        if (guestItems.length > 0) {
+          await mergeCartWithDb(guestItems);
+        }
+
+        window.location.href = callbackUrl;
+      } else {
+        window.location.href = "/login";
+      }
     } catch (err) {
       setError(err.message);
     } finally {

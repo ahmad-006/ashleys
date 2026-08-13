@@ -2,7 +2,7 @@
 
 import { useTransition, useOptimistic, useState } from "react";
 import { toggleWishlist } from "@/app/actions/wishlist";
-import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export default function WishlistToggleButton({ 
   productId, 
@@ -11,7 +11,6 @@ export default function WishlistToggleButton({
   iconClassName = "w-4 h-4"
 }) {
   const [isPending, startTransition] = useTransition();
-  const router = useRouter();
   
   // Use local state if initialIsWishlisted is undefined (e.g. from a component that doesn't know)
   const [isWishlisted, setIsWishlisted] = useState(initialIsWishlisted || false);
@@ -29,10 +28,8 @@ export default function WishlistToggleButton({
       const res = await toggleWishlist(productId);
       
       if (res?.error) {
-        if (res.redirect) {
-          router.push(res.redirect);
-        }
-        // Rollback state if it fails and doesn't redirect
+        toast.error(res.error);
+        setOptimisticIsWishlisted(optimisticIsWishlisted); // Rollback optimistic state
       } else {
         setIsWishlisted(res.added);
       }

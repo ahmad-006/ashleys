@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db"
 import bcrypt from "bcryptjs"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  ...(process.env.APP_ENV === 'DEVELOPMENT' ? { trustHost: true } : {}),
   adapter: PrismaAdapter(prisma),
   // We use JWT strategy because the database strategy doesn't support the Credentials provider natively without complicated workarounds
   session: { strategy: "jwt" },
