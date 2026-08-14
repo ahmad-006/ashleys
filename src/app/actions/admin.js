@@ -33,6 +33,7 @@ export async function addProduct(formData) {
     const option1Name = formData.get("option1Name") || null;
     const option2Name = formData.get("option2Name") || null;
     const option3Name = formData.get("option3Name") || null;
+    const inventoryCount = formData.get("inventoryCount") ? parseInt(formData.get("inventoryCount")) : 10;
 
     if (!name || !price || !imageUrl) {
       return { error: "Missing required fields" };
@@ -77,7 +78,7 @@ export async function addProduct(formData) {
           compareAtPrice: v.compareAtPrice ? parseInt(v.compareAtPrice) : null,
           weight: v.weight ? parseFloat(v.weight) : null,
           imageUrl: v.imageUrl || null,
-          inventoryCount: 10
+          inventoryCount: v.inventoryCount !== undefined ? parseInt(v.inventoryCount) : 10
         }));
       } catch (e) {
         console.error("Failed to parse variants", e);
@@ -99,6 +100,7 @@ export async function addProduct(formData) {
         description,
         price,
         compareAtPrice,
+        inventoryCount,
         imageUrl,
         images,
         isFeatured,
@@ -148,6 +150,7 @@ export async function updateProduct(id, formData) {
     const option1Name = formData.get("option1Name") || null;
     const option2Name = formData.get("option2Name") || null;
     const option3Name = formData.get("option3Name") || null;
+    const inventoryCount = formData.get("inventoryCount") ? parseInt(formData.get("inventoryCount")) : 10;
 
     if (!name || !price) {
       return { error: "Name and Price are required" };
@@ -180,7 +183,7 @@ export async function updateProduct(id, formData) {
           compareAtPrice: v.compareAtPrice ? parseInt(v.compareAtPrice) : null,
           weight: v.weight ? parseFloat(v.weight) : null,
           imageUrl: v.imageUrl || null,
-          inventoryCount: 10
+          inventoryCount: v.inventoryCount !== undefined ? parseInt(v.inventoryCount) : 10
         }));
       } catch (e) {}
     }
@@ -198,6 +201,7 @@ export async function updateProduct(id, formData) {
       description,
       price,
       compareAtPrice,
+      inventoryCount,
       isFeatured,
       categoryId,
       weight,
@@ -274,12 +278,13 @@ export async function createCategory(formData) {
     if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
 
     const name = formData.get("name");
+    const imageUrl = formData.get("imageUrl") || null;
     if (!name) return { error: "Category name is required" };
 
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
 
     await prisma.category.create({
-      data: { name, slug }
+      data: { name, slug, imageUrl }
     });
 
     revalidatePath("/admin/categories");
@@ -288,6 +293,34 @@ export async function createCategory(formData) {
   } catch (error) {
     console.error("Error creating category:", error);
     return { error: "Failed to create category. Name might already exist." };
+  }
+}
+
+export async function updateCategory(id, formData) {
+  try {
+    const session = await auth();
+    if (!session?.user?.email) return { error: "Unauthorized" };
+    
+    const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true }});
+    if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
+
+    const name = formData.get("name");
+    const imageUrl = formData.get("imageUrl") || null;
+    if (!name) return { error: "Category name is required" };
+
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+
+    await prisma.category.update({
+      where: { id },
+      data: { name, slug, imageUrl }
+    });
+
+    revalidatePath("/admin/categories");
+    revalidatePath("/admin/products");
+    return { success: true };
+  } catch (error) {
+    console.error("Error updating category:", error);
+    return { error: "Failed to update category. Name might already exist." };
   }
 }
 
