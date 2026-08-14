@@ -10,6 +10,7 @@ model Category {
   id       String    @id @default(uuid())
   name     String
   slug     String    @unique
+  imageUrl String?   @map("image_url")
   products Product[]
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -206,10 +207,28 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum PaymentMethod {
+  BANK_TRANSFER
+  CASH_ON_DELIVERY
+  CREDIT_CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFYING
+  PAID
+  FAILED
+  REFUNDED
+}
+
 model Order {
   id          String @id @default(uuid())
   totalAmount Int    @map("total_amount")
   status      OrderStatus @default(PENDING)
+
+  paymentMethod   PaymentMethod @default(BANK_TRANSFER) @map("payment_method")
+  paymentStatus   PaymentStatus @default(PENDING) @map("payment_status")
+  paymentProofUrl String?       @map("payment_proof_url")
 
   userId String @map("user_id")
   user   User   @relation(fields: [userId], references: [id])
@@ -272,6 +291,7 @@ model Review {
   rating  Int // 1 to 5 stars
   title   String?
   comment String?
+  images  String[] @default([])
 
   userId String @map("user_id")
   user   User   @relation(fields: [userId], references: [id])
