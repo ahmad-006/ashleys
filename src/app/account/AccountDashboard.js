@@ -3,7 +3,7 @@
 import { useState, useTransition, useOptimistic, useRef } from "react";
 import Link from "next/link";
 import LogoutButton from "@/components/auth/LogoutButton";
-import { updateProfile, addAddress, removeAddress, changePassword } from "@/app/actions/user";
+import { updateProfile, addAddress, removeAddress, updateAddress, changePassword } from "@/app/actions/user";
 import { CldUploadWidget } from "next-cloudinary";
 
 export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
@@ -11,6 +11,7 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [uploadedAvatarUrl, setUploadedAvatarUrl] = useState(user.image || "");
   const [isAddingAddress, setIsAddingAddress] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(null);
   const [addressToDelete, setAddressToDelete] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [orderView, setOrderView] = useState('active');
@@ -33,6 +34,13 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
       }
       if (action.type === 'REMOVE') {
         return state.filter(a => a.id !== action.payload);
+      }
+      if (action.type === 'UPDATE') {
+        let newState = [...state];
+        if (action.payload.isDefault) {
+          newState = newState.map(a => ({ ...a, isDefault: false }));
+        }
+        return newState.map(a => a.id === action.payload.id ? action.payload : a);
       }
       return state;
     }
@@ -81,6 +89,26 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
       dispatchOptimisticAddresses({ type: 'ADD', payload: newAddress });
       const res = await addAddress(formData);
       if (res?.success) setIsAddingAddress(false);
+      else if (res?.error) setErrorMsg(res.error);
+    });
+  };
+
+  const handleUpdateAddress = (formData) => {
+    setErrorMsg("");
+    const updatedAddress = {
+      id: formData.get("id"),
+      street: formData.get("street"),
+      city: formData.get("city"),
+      state: formData.get("state"),
+      postalCode: formData.get("postalCode"),
+      country: formData.get("country") || "Pakistan",
+      isDefault: formData.get("isDefault") === "on",
+    };
+
+    startTransition(async () => {
+      dispatchOptimisticAddresses({ type: 'UPDATE', payload: updatedAddress });
+      const res = await updateAddress(formData);
+      if (res?.success) setEditingAddress(null);
       else if (res?.error) setErrorMsg(res.error);
     });
   };
@@ -520,22 +548,67 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
             ) : !isAddingAddress && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {optimisticAddresses.map(address => (
-                  <div key={address.id} className={`bg-white p-6 border ${address.isDefault ? 'border-[#1A1A1A]' : 'border-[#EAE5DF]'} relative transition-colors opacity-100 ${isPending ? 'opacity-70' : ''}`}>
-                    {address.isDefault && (
-                      <span className="absolute top-6 right-6 font-sans text-[9px] uppercase tracking-widest text-[#8A8784] bg-[#F5F5F5] px-2 py-1">Default</span>
-                    )}
-                    <h3 className="font-sans text-sm text-[#1A1A1A] mb-3">{optimisticName}</h3>
-                    <p className="font-sans text-xs text-[#666666] leading-relaxed">
-                      {address.street}<br/>
-                      {address.city}{address.state ? `, ${address.state}` : ''}<br/>
-                      {address.postalCode}<br/>
-                      {address.country}
-                    </p>
-                    <div className="mt-6 flex gap-3">
-                      <button className="px-3 py-1.5 border border-[#EAE5DF] text-[#1A1A1A] hover:bg-[#FDFBF7] hover:border-[#1A1A1A] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm cursor-pointer">Edit</button>
-                      <button onClick={() => setAddressToDelete(address.id)} disabled={isPending} className="px-3 py-1.5 border border-[#FFE5E5] text-[#CC0000] hover:bg-[#FFF5F5] hover:border-[#CC0000] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm disabled:opacity-50 cursor-pointer">Remove</button>
+                  editingAddress?.id === address.id ? (
+                    <div key={`edit-${address.id}`} className="bg-white p-8 border border-[#1A1A1A] animate-in fade-in md:col-span-2 shadow-sm">
+                      <h3 className="font-serif text-xl text-[#1A1A1A] mb-6">Edit Address</h3>
+                      <form action={handleUpdateAddress} className="flex flex-col gap-6">
+                        <input type="hidden" name="id" value={address.id} />
+                        <div>
+                          <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Street Address</label>
+                          <input type="text" name="street" defaultValue={address.street} required disabled={isPending} className="w-full border-b border-[#EAE5DF] py-2 font-sans text-sm text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-6">
+                          <div>
+                            <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">City</label>
+                            <input type="text" name="city" defaultValue={address.city} required disabled={isPending} className="w-full border-b border-[#EAE5DF] py-2 font-sans text-sm text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent" />
+                          </div>
+                          <div>
+                            <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">State / Province</label>
+                            <input type="text" name="state" defaultValue={address.state} disabled={isPending} className="w-full border-b border-[#EAE5DF] py-2 font-sans text-sm text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent" />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-6">
+                          <div>
+                            <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Postal Code</label>
+                            <input type="text" name="postalCode" defaultValue={address.postalCode} required disabled={isPending} className="w-full border-b border-[#EAE5DF] py-2 font-sans text-sm text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent" />
+                          </div>
+                          <div>
+                            <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Country</label>
+                            <input type="text" name="country" defaultValue={address.country || "Pakistan"} disabled={isPending} className="w-full border-b border-[#EAE5DF] py-2 font-sans text-sm text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent" />
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 mt-2">
+                          <input type="checkbox" name="isDefault" id={`edit-default-${address.id}`} defaultChecked={address.isDefault} disabled={isPending} className="w-4 h-4 accent-[#1A1A1A]" />
+                          <label htmlFor={`edit-default-${address.id}`} className="font-sans text-xs text-[#1A1A1A] cursor-pointer">Set as default shipping address</label>
+                        </div>
+                        <div className="flex gap-4 mt-4">
+                          <button type="submit" disabled={isPending} className="bg-[#1A1A1A] text-white px-6 py-3 font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors disabled:opacity-50 cursor-pointer">
+                            {isPending ? 'Updating...' : 'Update Address'}
+                          </button>
+                          <button type="button" onClick={() => setEditingAddress(null)} disabled={isPending} className="border border-[#EAE5DF] px-6 py-3 font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] hover:bg-[#F5F5F5] transition-colors disabled:opacity-50 cursor-pointer">
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
                     </div>
-                  </div>
+                  ) : (
+                    <div key={address.id} className={`bg-white p-6 border ${address.isDefault ? 'border-[#1A1A1A]' : 'border-[#EAE5DF]'} relative transition-colors opacity-100 ${isPending ? 'opacity-70' : ''}`}>
+                      {address.isDefault && (
+                        <span className="absolute top-6 right-6 font-sans text-[9px] uppercase tracking-widest text-[#8A8784] bg-[#F5F5F5] px-2 py-1">Default</span>
+                      )}
+                      <h3 className="font-sans text-sm text-[#1A1A1A] mb-3">{optimisticName}</h3>
+                      <p className="font-sans text-xs text-[#666666] leading-relaxed">
+                        {address.street}<br/>
+                        {address.city}{address.state ? `, ${address.state}` : ''}<br/>
+                        {address.postalCode}<br/>
+                        {address.country}
+                      </p>
+                      <div className="mt-6 flex gap-3">
+                        <button onClick={() => setEditingAddress(address)} disabled={isPending} className="px-3 py-1.5 border border-[#EAE5DF] text-[#1A1A1A] hover:bg-[#FDFBF7] hover:border-[#1A1A1A] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm cursor-pointer disabled:opacity-50">Edit</button>
+                        <button onClick={() => setAddressToDelete(address.id)} disabled={isPending} className="px-3 py-1.5 border border-[#FFE5E5] text-[#CC0000] hover:bg-[#FFF5F5] hover:border-[#CC0000] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm disabled:opacity-50 cursor-pointer">Remove</button>
+                      </div>
+                    </div>
+                  )
                 ))}
               </div>
             )}

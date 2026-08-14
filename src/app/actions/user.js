@@ -142,3 +142,52 @@ export async function changePassword(formData) {
     return { error: "Failed to change password." };
   }
 }
+
+export async function updateAddress(formData) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized");
+  }
+
+  const id = formData.get("id");
+  const street = formData.get("street");
+  const city = formData.get("city");
+  const state = formData.get("state");
+  const postalCode = formData.get("postalCode");
+  const country = formData.get("country") || "Pakistan";
+  const isDefault = formData.get("isDefault") === "on";
+
+  if (!id) {
+    return { error: "Address ID missing" };
+  }
+
+  try {
+    // If setting as default, unset other defaults first
+    if (isDefault) {
+      await prisma.address.updateMany({
+        where: { userId: session.user.id, isDefault: true },
+        data: { isDefault: false }
+      });
+    }
+
+    await prisma.address.update({
+      where: { 
+        id, 
+        userId: session.user.id // Security check
+      },
+      data: {
+        street,
+        city,
+        state,
+        postalCode,
+        country,
+        isDefault
+      }
+    });
+
+    revalidatePath("/account");
+    return { success: true };
+  } catch (error) {
+    return { error: "Failed to update address" };
+  }
+}
