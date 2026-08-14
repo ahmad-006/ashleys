@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/store/useCartStore';
 import Link from 'next/link';
 
 export default function CartDrawer() {
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
+  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const { isOpen, setCartOpen, items, updateQuantity, removeItem } = useCartStore();
 
   // Prevent hydration mismatch by only rendering after mount
@@ -109,13 +112,23 @@ export default function CartDrawer() {
               <span className="font-serif text-xl text-[#1A1A1A]">Rs. {subtotal.toLocaleString()}</span>
             </div>
             <p className="font-sans text-[9px] text-[#8A8784] uppercase tracking-widest mb-4">Shipping & taxes calculated at checkout</p>
-            <Link 
-              href="/checkout" 
-              onClick={() => setCartOpen(false)}
-              className="block w-full bg-[#1A1A1A] text-white py-3 text-center font-sans text-[11px] uppercase tracking-[0.2em] hover:bg-[#3A3532] transition-colors"
+            <button 
+              disabled={isCheckoutLoading}
+              onClick={async () => {
+                setIsCheckoutLoading(true);
+                try {
+                  const { syncCartToDb } = await import('@/app/actions/cart');
+                  await syncCartToDb(items);
+                  setCartOpen(false);
+                  router.push('/checkout');
+                } finally {
+                  setIsCheckoutLoading(false);
+                }
+              }}
+              className="block w-full bg-[#1A1A1A] text-white py-3 text-center font-sans text-[11px] uppercase tracking-[0.2em] hover:bg-[#3A3532] transition-colors cursor-pointer disabled:opacity-50"
             >
-              Proceed to Checkout
-            </Link>
+              {isCheckoutLoading ? "Loading..." : "Proceed to Checkout"}
+            </button>
           </div>
         )}
       </div>
