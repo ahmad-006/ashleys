@@ -321,3 +321,27 @@ export async function deleteCategory(id) {
     return { error: "Failed to delete category." };
   }
 }
+
+export async function updateOrderStatus(orderId, newStatus) {
+  try {
+    const session = await auth();
+    if (!session?.user?.email) return { error: "Unauthorized" };
+    
+    const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true }});
+    if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
+
+    if (!orderId || !newStatus) return { error: "Missing required fields" };
+
+    await prisma.order.update({
+      where: { id: orderId },
+      data: { status: newStatus }
+    });
+
+    revalidatePath("/admin/orders");
+    return { success: true };
+  } catch (error) {
+    console.error("Error updating order status:", error);
+    return { error: "Failed to update order status." };
+  }
+}
+
