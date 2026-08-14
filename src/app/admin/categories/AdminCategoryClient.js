@@ -61,8 +61,8 @@ export default function AdminCategoryClient({ categories }) {
         <div className="bg-white p-8 border border-[#EAE5DF] rounded-sm mb-12 animate-in slide-in-from-top-4 duration-300 shadow-sm">
           <h2 className={`font-serif text-2xl text-[#1A1A1A] mb-6 ${playfair.className}`}>Create Category</h2>
           
-          <form onSubmit={handleAddCategory} className="flex items-end gap-6">
-            <div className="flex-1">
+          <form onSubmit={handleAddCategory} className="flex flex-col gap-4">
+            <div className="w-full">
               <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Category Name</label>
               <input 
                 required 
@@ -76,7 +76,7 @@ export default function AdminCategoryClient({ categories }) {
             <button 
               type="submit" 
               disabled={loading}
-              className="h-12 px-8 bg-[#1A1A1A] text-white font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors rounded-sm disabled:opacity-50"
+              className="w-full h-12 bg-[#1A1A1A] text-white font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors rounded-sm disabled:opacity-50"
             >
               {loading ? "Saving..." : "Save Category"}
             </button>

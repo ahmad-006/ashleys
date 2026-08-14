@@ -14,10 +14,17 @@ export default function CloudinaryUpload({ onUploadSuccess, folder = "ashleys_st
         clientAllowedFormats: ["jpeg", "png", "jpg", "webp", "avif"],
         maxFileSize: 5000000, // 5MB
       }}
-      onSuccess={(result) => {
+      onSuccess={(result, { widget }) => {
         if (result?.info?.secure_url) {
           onUploadSuccess(result.info.secure_url);
+          // Auto close widget on successful upload to prevent UI lock
+          if (widget && widget.close) {
+            widget.close();
+          }
         }
+      }}
+      onClose={() => {
+        document.body.style.overflow = 'unset';
       }}
       onError={(error) => {
         console.error("Upload error:", error);

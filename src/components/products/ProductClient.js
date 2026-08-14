@@ -124,6 +124,9 @@ export default function ProductClient({ product }) {
   const galleryImages = useMemo(() => {
     const images = new Set();
     if (product.imageUrl) images.add(product.imageUrl);
+    if (product.images && Array.isArray(product.images)) {
+      product.images.forEach(img => images.add(img));
+    }
     if (product.variants) {
       product.variants.forEach(v => {
         if (v.imageUrl) images.add(v.imageUrl);
@@ -328,10 +331,13 @@ export default function ProductClient({ product }) {
           <div className={`overflow-hidden transition-all duration-500 ease-in-out ${activeTab === 'specs' ? 'max-h-[500px] opacity-100 pb-6' : 'max-h-0 opacity-0'}`}>
             {product.specifications ? (
               <ul className="flex flex-col gap-4">
-                {Object.entries(product.specifications).map(([key, value]) => (
-                  <li key={key} className="flex flex-col md:flex-row md:items-baseline gap-1 md:gap-4">
-                    <span className="font-sans text-[10px] md:text-[11px] uppercase tracking-widest text-[#8A8784] w-32">{key}</span>
-                    <span className="font-sans font-light text-sm text-[#1A1A1A] flex-1">{value}</span>
+                {(Array.isArray(product.specifications) 
+                  ? product.specifications 
+                  : Object.entries(product.specifications).map(([key, value]) => ({ key, value }))
+                ).map((spec, i) => (
+                  <li key={i} className="flex flex-col md:flex-row md:items-baseline gap-1 md:gap-4">
+                    <span className="font-sans text-[10px] md:text-[11px] uppercase tracking-widest text-[#8A8784] w-32">{spec.key}</span>
+                    <span className="font-sans font-light text-sm text-[#1A1A1A] flex-1">{spec.value}</span>
                   </li>
                 ))}
               </ul>

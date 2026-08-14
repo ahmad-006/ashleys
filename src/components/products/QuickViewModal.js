@@ -57,6 +57,11 @@ export default function QuickViewModal() {
   // Gather all unique images for the gallery
   const allImages = [];
   if (product.imageUrl) allImages.push(product.imageUrl);
+  if (product.images && Array.isArray(product.images)) {
+    product.images.forEach(img => {
+      if (!allImages.includes(img)) allImages.push(img);
+    });
+  }
   if (product.variants) {
     product.variants.forEach(v => {
       if (v.imageUrl && !allImages.includes(v.imageUrl)) {

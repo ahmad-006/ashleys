@@ -163,16 +163,16 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
               </div>
             )}
 
-            <div className="bg-white p-8 md:p-10 border border-[#EAE5DF] shadow-sm">
-              <div className="flex flex-col md:flex-row gap-10 items-start">
+            <div className="bg-white p-6 md:p-10 border border-[#EAE5DF] shadow-sm">
+              <div className="flex flex-col md:flex-row gap-8 md:gap-10 items-center md:items-start">
                 
                 {/* Avatar Section */}
-                <div className="flex flex-col items-center gap-4 shrink-0">
-                  <div className="w-32 h-32 md:w-40 md:h-40 rounded-full border border-[#EAE5DF] bg-[#F4F0E8] overflow-hidden relative group shadow-inner">
+                <div className="flex flex-col items-center gap-4 shrink-0 w-full md:w-auto">
+                  <div className="w-24 h-24 md:w-40 md:h-40 rounded-full border border-[#EAE5DF] bg-[#F4F0E8] overflow-hidden relative group shadow-inner mx-auto">
                     {(uploadedAvatarUrl || user.image) ? (
                       <img src={uploadedAvatarUrl || user.image} alt={optimisticName || 'User'} className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-serif text-5xl text-[#8A8784] uppercase bg-[#FDFBF7]">
+                      <div className="w-full h-full flex items-center justify-center font-serif text-3xl md:text-5xl text-[#8A8784] uppercase bg-[#FDFBF7]">
                         {(optimisticName || 'U').charAt(0)}
                       </div>
                     )}
@@ -181,15 +181,25 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
                       <CldUploadWidget
                         signatureEndpoint="/api/cloudinary/sign"
                         options={{ folder: "ashleys_avatars", multiple: false, maxFiles: 1, cropping: true, clientAllowedFormats: ["jpeg", "png", "jpg", "webp"] }}
-                        onSuccess={(result) => { if (result?.info?.secure_url) setUploadedAvatarUrl(result.info.secure_url); }}
+                        onSuccess={(result) => { 
+                          if (result?.info?.secure_url) {
+                            const newUrl = result.info.secure_url;
+                            setUploadedAvatarUrl(newUrl);
+                            // Auto-save the image
+                            const formData = new FormData();
+                            formData.append("name", optimisticName);
+                            formData.append("image", newUrl);
+                            handleUpdateProfile(formData);
+                          } 
+                        }}
                       >
                         {({ open }) => (
                           <button 
                             type="button" 
                             onClick={(e) => { e.preventDefault(); open(); }}
-                            className="absolute inset-0 bg-black/60 text-white flex justify-center items-center opacity-0 group-hover:opacity-100 transition-opacity font-sans text-[10px] uppercase tracking-widest cursor-pointer backdrop-blur-sm"
+                            className="absolute inset-0 bg-black/60 text-white flex justify-center items-center opacity-0 group-hover:opacity-100 transition-opacity font-sans text-[9px] md:text-[10px] uppercase tracking-widest cursor-pointer backdrop-blur-sm"
                           >
-                            Change Photo
+                            Change
                           </button>
                         )}
                       </CldUploadWidget>
@@ -197,7 +207,7 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
                   </div>
                   {isEditingProfile && (
                     <p className="font-sans text-[9px] uppercase tracking-widest text-[#8A8784] text-center px-4">
-                      Hover image to upload <br/> a new avatar
+                      Tap image to upload <br/> a new avatar
                     </p>
                   )}
                 </div>
@@ -205,9 +215,9 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
                 {/* Form Details Section */}
                 <div className="flex-1 w-full max-w-md flex flex-col gap-4 mt-2 md:mt-4">
                   {isEditingProfile ? (
-                    <form action={handleUpdateProfile} className="flex flex-col gap-8">
+                    <form action={handleUpdateProfile} className="flex flex-col gap-8 w-full">
                       <input type="hidden" name="image" value={uploadedAvatarUrl || user.image || ''} />
-                      <div>
+                      <div className="w-full">
                         <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-3">Full Name</label>
                         <input 
                           type="text" 
@@ -215,41 +225,41 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
                           defaultValue={optimisticName || ''} 
                           required
                           disabled={isPending}
-                          className="w-full border-b border-[#EAE5DF] pb-2 font-sans text-lg text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent placeholder-[#EAE5DF]"
+                          className="w-full border-b border-[#EAE5DF] pb-2 font-sans text-base md:text-lg text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] transition-colors bg-transparent placeholder-[#EAE5DF]"
                         />
                       </div>
-                      <div>
+                      <div className="w-full">
                         <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-3">Email Address</label>
                         <input 
                           type="email" 
                           value={user.email} 
                           disabled
-                          className="w-full border-b border-[#EAE5DF] pb-2 font-sans text-lg text-[#8A8784] bg-transparent cursor-not-allowed"
+                          className="w-full border-b border-[#EAE5DF] pb-2 font-sans text-base md:text-lg text-[#8A8784] bg-transparent cursor-not-allowed"
                         />
                         <p className="font-sans text-[9px] mt-2 text-[#8A8784] uppercase tracking-wider">Email cannot be changed.</p>
                       </div>
-                      <div className="flex gap-4 mt-4">
-                        <button type="submit" disabled={isPending} className="bg-[#1A1A1A] text-white px-8 py-3.5 font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors disabled:opacity-50 rounded-sm shadow-sm">
+                      <div className="flex flex-col md:flex-row gap-4 mt-4 w-full">
+                        <button type="submit" disabled={isPending} className="w-full md:w-auto bg-[#1A1A1A] text-white px-8 py-3.5 font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors disabled:opacity-50 rounded-sm shadow-sm">
                           {isPending ? 'Saving...' : 'Save Profile'}
                         </button>
-                        <button type="button" onClick={() => { setIsEditingProfile(false); setUploadedAvatarUrl(user.image || ""); }} disabled={isPending} className="border border-[#EAE5DF] px-8 py-3.5 font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] hover:bg-[#F5F5F5] hover:border-[#1A1A1A] transition-all disabled:opacity-50 rounded-sm">
+                        <button type="button" onClick={() => { setIsEditingProfile(false); setUploadedAvatarUrl(user.image || ""); }} disabled={isPending} className="w-full md:w-auto border border-[#EAE5DF] px-8 py-3.5 font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] hover:bg-[#F5F5F5] hover:border-[#1A1A1A] transition-all disabled:opacity-50 rounded-sm">
                           Cancel
                         </button>
                       </div>
                     </form>
                   ) : (
-                    <div className="space-y-8">
+                    <div className="space-y-6 md:space-y-8 w-full text-center md:text-left">
                       <div>
                         <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Full Name</p>
-                        <p className="font-serif text-2xl text-[#1A1A1A]">{optimisticName || 'Not provided'}</p>
+                        <p className="font-serif text-xl md:text-2xl text-[#1A1A1A]">{optimisticName || 'Not provided'}</p>
                       </div>
                       <div>
                         <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Email Address</p>
-                        <p className="font-sans text-lg text-[#1A1A1A]">{user.email}</p>
+                        <p className="font-sans text-base md:text-lg text-[#1A1A1A] break-all">{user.email}</p>
                       </div>
-                      <div className="pt-6 border-t border-[#EAE5DF]">
-                        <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Account Status</p>
-                        <div className="flex items-center gap-2">
+                      <div className="pt-6 border-t border-[#EAE5DF] flex flex-col md:flex-row items-center md:items-start gap-2">
+                        <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-0 md:mb-2 md:w-full">Account Status</p>
+                        <div className="flex items-center gap-2 justify-center md:justify-start w-full">
                           <span className="w-2 h-2 rounded-full bg-[#1A1A1A]"></span>
                           <span className="font-sans text-xs text-[#1A1A1A] uppercase tracking-widest">Active Member</span>
                         </div>
