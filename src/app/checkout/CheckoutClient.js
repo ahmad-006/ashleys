@@ -12,8 +12,8 @@ const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic', 'norma
 export default function CheckoutClient({ cart, user, addresses = [] }) {
   const router = useRouter();
   const clearCart = useCartStore(state => state.clearCart);
-  
   const [loading, setLoading] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('BANK_TRANSFER');
   const [selectedAddressId, setSelectedAddressId] = useState(addresses[0]?.id || null);
   const [formData, setFormData] = useState({
     street: addresses[0]?.street || '',
@@ -48,6 +48,7 @@ export default function CheckoutClient({ cart, user, addresses = [] }) {
     try {
       const data = new FormData();
       Object.entries(formData).forEach(([key, value]) => data.append(key, value));
+      data.append('paymentMethod', paymentMethod);
 
       const result = await processCheckout(data);
       
@@ -148,13 +149,40 @@ export default function CheckoutClient({ cart, user, addresses = [] }) {
             {/* Payment Method */}
             <section>
               <h2 className="font-serif text-xl text-[#1A1A1A] border-b border-[#EAE5DF] pb-3 mb-6">Payment</h2>
-              <div className="border border-[#1A1A1A] bg-[#FDFBF7] p-4 flex items-center justify-between rounded-sm cursor-pointer relative overflow-hidden group">
-                <div className="absolute inset-0 bg-[#F4F0E8] scale-x-0 origin-left group-hover:scale-x-100 transition-transform duration-500 z-0"></div>
-                <div className="relative z-10 flex items-center gap-3">
-                  <div className="w-4 h-4 rounded-full border-4 border-[#1A1A1A] bg-white"></div>
-                  <span className="font-sans font-medium text-sm text-[#1A1A1A]">Cash on Delivery (COD)</span>
+              <div className="space-y-4">
+                
+                {/* Bank Transfer Option */}
+                <div 
+                  onClick={() => setPaymentMethod('BANK_TRANSFER')}
+                  className={`border p-4 flex flex-col gap-4 rounded-sm cursor-pointer transition-colors ${paymentMethod === 'BANK_TRANSFER' ? 'border-[#1A1A1A] bg-[#F4F0E8]' : 'border-[#EAE5DF] bg-[#FDFBF7] hover:border-[#1A1A1A]'}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-4 h-4 rounded-full border flex-shrink-0 ${paymentMethod === 'BANK_TRANSFER' ? 'border-[4px] border-[#1A1A1A] bg-white' : 'border-[#EAE5DF] bg-white'}`}></div>
+                      <span className="font-sans font-medium text-sm text-[#1A1A1A]">Direct Bank Transfer</span>
+                    </div>
+                    <svg className="w-6 h-6 text-[#1A1A1A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                  </div>
+                  
+                  <div className={`pl-7 overflow-hidden transition-all duration-300 ${paymentMethod === 'BANK_TRANSFER' ? 'max-h-40 opacity-100' : 'max-h-0 opacity-0'}`}>
+                    <p className="font-sans text-xs text-[#666666] leading-relaxed max-w-sm">
+                      Transfer the total amount directly to our bank account. You will receive our bank details and instructions to upload your payment receipt on the next screen.
+                    </p>
+                  </div>
                 </div>
-                <svg className="w-6 h-6 text-[#1A1A1A] relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+
+                {/* COD Option */}
+                <div 
+                  onClick={() => setPaymentMethod('CASH_ON_DELIVERY')}
+                  className={`border p-4 flex items-center justify-between rounded-sm cursor-pointer transition-colors ${paymentMethod === 'CASH_ON_DELIVERY' ? 'border-[#1A1A1A] bg-[#F4F0E8]' : 'border-[#EAE5DF] bg-[#FDFBF7] hover:border-[#1A1A1A]'}`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-4 h-4 rounded-full border flex-shrink-0 ${paymentMethod === 'CASH_ON_DELIVERY' ? 'border-[4px] border-[#1A1A1A] bg-white' : 'border-[#EAE5DF] bg-white'}`}></div>
+                    <span className="font-sans font-medium text-sm text-[#1A1A1A]">Cash on Delivery (COD)</span>
+                  </div>
+                  <svg className="w-6 h-6 text-[#1A1A1A]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                </div>
+
               </div>
             </section>
 

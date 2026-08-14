@@ -94,12 +94,16 @@ export async function processCheckout(formData) {
       }
       
       // 2. Create Order and OrderItems
+      const paymentMethod = formData.get("paymentMethod") || "BANK_TRANSFER";
+      
       const newOrder = await tx.order.create({
         data: {
           totalAmount,
           userId: session.user.id,
           shippingAddressId: address.id,
           status: "PENDING",
+          paymentMethod: paymentMethod,
+          paymentStatus: paymentMethod === "BANK_TRANSFER" ? "PENDING" : "VERIFYING", // COD doesn't require upfront proof but usually stays VERIFYING or similar, let's keep PENDING for now
           orderItems: {
             create: cart.items.map(item => ({
               quantity: item.quantity,
