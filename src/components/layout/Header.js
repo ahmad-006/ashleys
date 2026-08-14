@@ -1,16 +1,53 @@
 "use client";
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import LogoutButton from '@/components/auth/LogoutButton';
 import { useCartStore } from '@/store/useCartStore';
+import { getProductsByCategory } from '@/app/actions/catalog';
 
-export default function Header({ categories = [], totalProductsCount = 0 }) {
+export default function Header({ categories = [], totalProductsCount = 0, featuredProducts = [] }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const { data: session, status } = useSession();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCollectionsExpanded, setIsCollectionsExpanded] = useState(false);
-  const showCollections = totalProductsCount >= 12 && categories.length >= 4;
+  const showCollections = categories.length > 0;
+  
+  const handleNav = (e, href) => {
+    e.preventDefault();
+    setBrandMenuOpen(false);
+    setCollectionsMenuOpen(false);
+    setIsMobileMenuOpen(false);
+    startTransition(() => {
+      router.push(href);
+    });
+  };
+  
+  // Dynamic Hover States
+  const [hoveredCollection, setHoveredCollection] = useState(null);
+  const [hoverProductsCache, setHoverProductsCache] = useState({});
+  const [isFetchingHover, setIsFetchingHover] = useState(false);
+  
+  // Mega Menu Hover States
+  const [brandMenuOpen, setBrandMenuOpen] = useState(false);
+  const [collectionsMenuOpen, setCollectionsMenuOpen] = useState(false);
+
+  const displayProducts = hoveredCollection && hoverProductsCache[hoveredCollection.id] 
+    ? hoverProductsCache[hoveredCollection.id] 
+    : featuredProducts;
+
+  const handleCategoryHover = async (cat) => {
+    setHoveredCollection(cat);
+    if (!hoverProductsCache[cat.id]) {
+      setIsFetchingHover(true);
+      const products = await getProductsByCategory(cat.slug);
+      setHoverProductsCache(prev => ({ ...prev, [cat.id]: products }));
+      setIsFetchingHover(false);
+    }
+  };
 
   const cartItems = useCartStore((state) => state.items);
   const toggleCart = useCartStore((state) => state.toggleCart);
@@ -32,9 +69,24 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
   const cartCount = mounted ? cartItems.reduce((acc, item) => acc + item.quantity, 0) : 0;
 
   return (
-    <header className="w-full flex flex-col border-b border-[#EAE5DF] relative z-50 bg-[#FDFBF7]">
-      {/* Announcement Bar */}
-      <div className="bg-[#E6DCCF] text-[#3A3532] text-[10px] md:text-xs py-2.5 px-4 text-center font-sans tracking-[0.15em] uppercase">
+    <>
+      {/* Global Transition Loading Bar */}
+      <div className={`fixed top-0 left-0 w-full z-[200] transition-opacity duration-300 pointer-events-none ${isPending ? 'opacity-100' : 'opacity-0'}`}>
+        <div className="h-[2px] w-full bg-transparent overflow-hidden">
+          <div className="h-full bg-[#1A1A1A] w-1/3 rounded-full relative" style={{ animation: 'header-progress 1.5s ease-in-out infinite' }}>
+            <style>{`
+              @keyframes header-progress {
+                0% { left: -30%; }
+                100% { left: 100%; }
+              }
+            `}</style>
+          </div>
+        </div>
+      </div>
+
+      <header className="w-full flex flex-col border-b border-[#EAE5DF] relative z-[100] bg-[#FDFBF7]">
+        {/* Announcement Bar */}
+        <div className="bg-[#E6DCCF] text-[#3A3532] text-[10px] md:text-xs py-2.5 px-4 text-center font-sans tracking-[0.15em] uppercase">
         Complimentary Shipping on Orders Over Rs. 8,000
       </div>
 
@@ -69,17 +121,21 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
             <div className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
           </Link>
           {/* Mega Menu Trigger for The Brand */}
-          <div className="group py-2 cursor-pointer">
-            <div className="relative inline-flex flex-col">
+          <div 
+            className="py-2 cursor-pointer"
+            onMouseEnter={() => setBrandMenuOpen(true)}
+            onMouseLeave={() => setBrandMenuOpen(false)}
+          >
+            <div className="relative inline-flex flex-col group">
               <div className="flex items-center gap-1 hover:text-[#8A8784] transition-colors">
                 <Link href="/#brand" className="inline-block whitespace-nowrap">The Brand</Link>
-                <svg className="w-3 h-3 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+                <svg className={`w-3 h-3 transition-transform ${brandMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
               </div>
-              <div className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
+              <div className={`absolute -bottom-1 left-0 h-[1px] bg-[#8A8784] transition-all duration-300 ${brandMenuOpen ? 'w-full' : 'w-0'}`}></div>
             </div>
             
             {/* The Brand Mega Menu Panel */}
-            <div className="absolute left-0 top-[100%] w-full bg-white border-t border-b border-[#EAE5DF] shadow-sm opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
+            <div className={`absolute left-0 top-[100%] w-full bg-white border-t border-b border-[#EAE5DF] shadow-xl transition-all duration-300 z-50 ${brandMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}>
               <div className="max-w-[1000px] mx-auto w-full flex py-12 px-12">
                 
                 {/* Left: Image */}
@@ -93,7 +149,7 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
                   <p className="text-[#666666] font-sans font-light leading-[1.8] text-[13px] max-w-xl mb-8 lowercase">
                     Ashley's was born out of a desire to redefine modern retail by making premium quality truly accessible across all categories. Every product we curate is meticulously selected, focusing on high-performance, beautiful design, and unparalleled utility that rivals the world's most expensive lifestyle brands.
                   </p>
-                  <Link href="/#brand" className="inline-block bg-[#8A8784] text-white px-8 py-4 uppercase font-sans text-[10px] tracking-[0.25em] hover:bg-[#73706D] transition-all duration-300 w-fit rounded-sm shadow-sm">
+                  <Link href="/#brand" onClick={(e) => handleNav(e, '/#brand')} className="inline-block bg-[#8A8784] text-white px-8 py-4 uppercase font-sans text-[10px] tracking-[0.25em] hover:bg-[#73706D] transition-all duration-300 w-fit rounded-sm shadow-sm">
                     Read Our Full Story
                   </Link>
                 </div>
@@ -104,67 +160,88 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
           
           {/* Mega Menu Trigger for Collections - Only show if >= 12 products and >= 4 collections */}
           {showCollections ? (
-            <div className="group py-2 cursor-pointer">
-              <div className="relative inline-flex flex-col">
+            <div 
+              className="py-2 cursor-pointer"
+              onMouseEnter={() => setCollectionsMenuOpen(true)}
+              onMouseLeave={() => setCollectionsMenuOpen(false)}
+            >
+              <div className="relative inline-flex flex-col group">
                 <div className="flex items-center gap-1 hover:text-[#8A8784] transition-colors">
                   <Link href="/collections" className="inline-block whitespace-nowrap">Collections</Link>
-                  <svg className="w-3 h-3 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
+                  <svg className={`w-3 h-3 transition-transform ${collectionsMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path></svg>
                 </div>
-                <div className="absolute -bottom-1 left-0 w-0 h-[1px] bg-[#8A8784] group-hover:w-full transition-all duration-300"></div>
+                <div className={`absolute -bottom-1 left-0 h-[1px] bg-[#8A8784] transition-all duration-300 ${collectionsMenuOpen ? 'w-full' : 'w-0'}`}></div>
               </div>
               
               {/* Massive Full-Width Mega Menu Panel */}
-              <div className="absolute left-0 top-[100%] w-full bg-white border-t border-b border-[#EAE5DF] shadow-sm opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
-                <div className="max-w-[1400px] mx-auto w-full flex py-10 px-12">
+              <div className={`absolute left-0 top-[100%] w-full bg-white border-t border-[#EAE5DF] shadow-xl transition-all duration-300 z-50 ${collectionsMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}`}>
+                <div className="max-w-[1200px] mx-auto w-full flex">
                   
-                  {/* Left Sidebar: Categories */}
-                  <div className="w-1/4 flex flex-col space-y-4 font-sans text-[13px] text-[#666666]">
-                    <Link href="/all-products" className="hover:text-black transition-colors font-medium text-[#1A1A1A]">Shop All</Link>
-                    <Link href="/collections" className="hover:text-black transition-colors font-medium text-[#1A1A1A]">View All Collections</Link>
-                    {categories.map((cat) => (
-                      <Link key={cat.id} href={`/collections/${cat.slug}`} className="hover:text-black transition-colors">
-                        {cat.name}
+                  {/* Left Section: Categories List */}
+                  <div className="w-[30%] bg-white py-12 px-10 border-r border-[#EAE5DF]">
+                    <div className="flex justify-between items-baseline mb-8 border-b border-[#EAE5DF] pb-4">
+                      <h3 className="font-sans text-xs uppercase tracking-[0.2em] text-[#1A1A1A]">Curated Collections</h3>
+                      <Link href="/collections" onClick={(e) => handleNav(e, '/collections')} className="text-[9px] font-sans uppercase tracking-[0.2em] text-[#8A8784] hover:text-[#1A1A1A] transition-colors whitespace-nowrap">View All</Link>
+                    </div>
+                    <div className="flex flex-col gap-y-2 font-sans text-[13px] font-light" onMouseLeave={() => setHoveredCollection(null)}>
+                      <Link 
+                        href="/all-products" 
+                        onClick={(e) => handleNav(e, '/all-products')}
+                        onMouseEnter={() => setHoveredCollection(null)}
+                        className="group flex items-center justify-between px-3 py-2 -mx-3 rounded-sm hover:bg-[#F4F0E8] transition-colors"
+                      >
+                        <span className="text-[#1A1A1A] font-medium transition-colors">Shop Everything</span>
+                        <svg className="w-3 h-3 text-[#EAE5DF] group-hover:text-[#1A1A1A] transition-colors group-hover:translate-x-1 duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 5l7 7-7 7"></path></svg>
                       </Link>
-                    ))}
+                      {categories.map((cat) => (
+                        <Link 
+                          key={cat.id} 
+                          href={`/all-products?category=${cat.slug}`} 
+                          onClick={(e) => handleNav(e, `/all-products?category=${cat.slug}`)}
+                          onMouseEnter={() => handleCategoryHover(cat)}
+                          className="group flex items-center justify-between px-3 py-2 -mx-3 rounded-sm hover:bg-[#F4F0E8] transition-colors"
+                        >
+                          <span className={`transition-colors ${hoveredCollection?.id === cat.id ? 'text-[#1A1A1A] font-medium' : 'text-[#666666]'}`}>{cat.name}</span>
+                          <svg className={`w-3 h-3 transition-colors duration-300 ${hoveredCollection?.id === cat.id ? 'text-[#1A1A1A] translate-x-1' : 'text-[#EAE5DF]'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 5l7 7-7 7"></path></svg>
+                        </Link>
+                      ))}
+                    </div>
                   </div>
                   
-                  {/* Right Area: Featured Products Grid */}
-                  <div className="w-3/4 pl-12 grid grid-cols-4 gap-8">
-                    {/* Promo Banner / Featured Category */}
-                    <div className="group/product cursor-pointer relative">
-                      <div className="aspect-[4/5] bg-[#E6DCCF] mb-4 relative overflow-hidden flex items-end justify-center p-6 text-center">
-                         <h4 className="font-serif text-2xl text-[#3A3532] leading-tight z-10">Quality<br/>Worth Finding</h4>
-                         <div className="absolute inset-0 bg-[#FDFBF7]/50 mix-blend-overlay"></div>
-                      </div>
+                  {/* Right Section: Featured Products Gallery */}
+                  <div className="w-[70%] bg-[#FDFBF7] py-12 px-8 xl:px-12 flex flex-col transition-opacity duration-300">
+                    <div className="flex justify-between items-baseline mb-8 border-b border-[#EAE5DF] pb-4">
+                      <span className="font-sans text-xs uppercase tracking-[0.2em] text-[#1A1A1A] transition-all">
+                        {hoveredCollection ? hoveredCollection.name : "Just Arrived"}
+                      </span>
+                      {hoveredCollection && (
+                        <Link href={`/all-products?category=${hoveredCollection.slug}`} onClick={(e) => handleNav(e, `/all-products?category=${hoveredCollection.slug}`)} className="text-[9px] font-sans uppercase tracking-[0.2em] text-[#8A8784] hover:text-[#1A1A1A] transition-colors whitespace-nowrap">View Collection</Link>
+                      )}
                     </div>
                     
-                    {/* Product 1 */}
-                    <div className="group/product cursor-pointer flex flex-col">
-                      <div className="aspect-[4/5] bg-[#F4F0E8] mb-4 relative overflow-hidden group-hover/product:opacity-80 transition-opacity">
-                         <div className="absolute inset-0 flex items-center justify-center text-[9px] text-[#A39B8E] uppercase tracking-widest px-2 text-center">Eye Lash Kit</div>
-                      </div>
-                      <h4 className="font-serif text-base text-[#1A1A1A]">Eye Lash Kit</h4>
-                      <p className="font-sans text-xs text-[#666666] mt-1">Rs. 4,000</p>
-                    </div>
-
-                    {/* Product 2 */}
-                    <div className="group/product cursor-pointer flex flex-col">
-                      <div className="aspect-[4/5] bg-[#F4F1ED] mb-4 relative overflow-hidden group-hover/product:opacity-80 transition-opacity">
-                         <div className="absolute inset-0 flex items-center justify-center text-[9px] text-[#A39B8E] uppercase tracking-widest px-2 text-center">Eye Liner</div>
-                      </div>
-                      <h4 className="font-serif text-base text-[#1A1A1A]">Precision Eye Liner</h4>
-                      <p className="font-sans text-xs text-[#666666] mt-1">Rs. 2,000</p>
-                    </div>
-
-                    {/* Product 3 */}
-                    <div className="group/product cursor-pointer flex flex-col">
-                      <div className="aspect-[4/5] bg-[#F4F1ED] mb-4 relative overflow-hidden group-hover/product:opacity-80 transition-opacity">
-                         <div className="absolute inset-0 flex items-center justify-center text-[9px] text-[#A39B8E] uppercase tracking-widest px-2 text-center">Loose Powder</div>
-                      </div>
-                      <h4 className="font-serif text-base text-[#1A1A1A]">Finishing Powder</h4>
-                      <p className="font-sans text-xs text-[#666666] mt-1">Rs. 3,500</p>
+                    <div className={`grid grid-cols-3 gap-4 xl:gap-8 flex-1 transition-opacity duration-300 ${isFetchingHover ? 'opacity-40' : 'opacity-100'}`}>
+                      {displayProducts?.slice(0, 3).map(product => (
+                        <Link key={product.id} href={`/product/${product.slug}`} onClick={(e) => handleNav(e, `/product/${product.slug}`)} className="group/product flex flex-col items-center text-center">
+                          <div className="w-[140px] h-[186px] xl:w-[170px] xl:h-[226px] bg-[#E6DCCF] mb-5 relative overflow-hidden shrink-0">
+                            {product.imageUrl ? (
+                              <img src={product.imageUrl} alt={product.name} className="absolute inset-0 w-full h-full object-cover mix-blend-multiply transition-transform duration-700 group-hover/product:scale-105" />
+                            ) : (
+                              <div className="absolute inset-0 flex items-center justify-center text-[9px] text-[#A39B8E] uppercase tracking-widest px-2 text-center">{product.name}</div>
+                            )}
+                          </div>
+                          <h4 className="font-sans text-[11px] uppercase tracking-[0.1em] text-[#1A1A1A] group-hover/product:text-[#8A8784] transition-colors line-clamp-1 w-full max-w-[200px]">{product.name}</h4>
+                          <p className="font-serif text-sm text-[#666666] mt-1 italic">Rs. {product.price.toLocaleString()}</p>
+                        </Link>
+                      ))}
+                      
+                      {(!displayProducts || displayProducts.length === 0) && (
+                        <div className="col-span-3 flex items-center justify-center font-sans text-sm text-[#8A8784] italic h-full min-h-[226px]">
+                          No products found in this collection.
+                        </div>
+                      )}
                     </div>
                   </div>
+
                 </div>
               </div>
             </div>
@@ -199,8 +276,12 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
               <div className="w-4 h-4 rounded-full animate-pulse bg-[#EAE5DF]"></div>
             ) : (
               <Link href={status === 'authenticated' ? "/account" : "/login"} className="text-[#1A1A1A] hover:text-gray-500 transition-colors relative flex items-center justify-center w-full h-full">
-                <svg className="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                {status === 'authenticated' && <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-green-500 rounded-full border border-white"></span>}
+                {status === 'authenticated' && session?.user?.image ? (
+                  <img src={session.user.image} alt={session.user.name || "User"} className="w-6 h-6 rounded-full object-cover border border-[#EAE5DF]" />
+                ) : (
+                  <svg className="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                )}
+                {status === 'authenticated' && !session?.user?.image && <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-green-500 rounded-full border border-white"></span>}
               </Link>
             )}
           </div>
@@ -265,8 +346,12 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
             ) : status === 'authenticated' ? (
               <>
                 <div className="flex items-center gap-4 mb-8">
-                  <div className="w-12 h-12 rounded-full bg-[#E6DCCF] flex items-center justify-center text-[#1A1A1A] font-serif text-xl border border-[#EAE5DF]">
-                    {session?.user?.name ? session.user.name.charAt(0).toUpperCase() : 'A'}
+                  <div className="w-12 h-12 rounded-full bg-[#E6DCCF] flex items-center justify-center text-[#1A1A1A] font-serif text-xl border border-[#EAE5DF] overflow-hidden shrink-0">
+                    {session?.user?.image ? (
+                      <img src={session.user.image} alt={session.user.name || "User"} className="w-full h-full object-cover" />
+                    ) : (
+                      session?.user?.name ? session.user.name.charAt(0).toUpperCase() : 'A'
+                    )}
                   </div>
                   <div className="flex flex-col justify-center">
                     <p className="font-serif text-lg text-[#1A1A1A] leading-none mb-1.5">
@@ -322,5 +407,6 @@ export default function Header({ categories = [], totalProductsCount = 0 }) {
       </div>
 
     </header>
+    </>
   );
 }

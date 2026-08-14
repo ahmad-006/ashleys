@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import WishlistToggleButton from '@/components/products/WishlistToggleButton';
 import { submitReview, deleteReview } from '@/app/actions/reviews';
 import { useCartStore } from '@/store/useCartStore';
+import CloudinaryUpload from '@/components/admin/CloudinaryUpload';
 
 export default function ProductClient({ product }) {
   const { data: session, status } = useSession();
@@ -18,11 +19,14 @@ export default function ProductClient({ product }) {
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('specs');
   const [viewingImage, setViewingImage] = useState(null);
+  const [lightboxData, setLightboxData] = useState(null);
+  const [touchStartX, setTouchStartX] = useState(0);
   const [isWritingReview, setIsWritingReview] = useState(false);
   const [reviewForm, setReviewForm] = useState({ 
     rating: product.existingReview?.rating || 5, 
     title: product.existingReview?.title || '', 
-    comment: product.existingReview?.comment || '' 
+    comment: product.existingReview?.comment || '',
+    images: product.existingReview?.images || []
   });
   const [isPending, startTransition] = useTransition();
 
@@ -57,6 +61,7 @@ export default function ProductClient({ product }) {
           rating: reviewForm.rating, 
           title: reviewForm.title, 
           comment: reviewForm.comment, 
+          images: reviewForm.images,
           user: { name: session?.user?.name || "Verified Buyer" }, 
           createdAt: new Date().toISOString() 
         } 
@@ -81,7 +86,7 @@ export default function ProductClient({ product }) {
       } else {
         toast.success("Review deleted.");
         setIsWritingReview(false);
-        setReviewForm({ rating: 5, title: '', comment: '' });
+        setReviewForm({ rating: 5, title: '', comment: '', images: [] });
       }
     });
   };
@@ -115,8 +120,44 @@ export default function ProductClient({ product }) {
     }
   }, [selectedVariant, product.imageUrl]);
 
+  // Lock body scroll and handle keyboard for lightbox
+  useEffect(() => {
+    if (lightboxData) {
+      document.body.style.overflow = 'hidden';
+      const handleKeyDown = (e) => {
+        if (e.key === 'Escape') setLightboxData(null);
+        if (e.key === 'ArrowRight') {
+          setLightboxData(prev => ({ ...prev, index: (prev.index + 1) % prev.images.length }));
+        }
+        if (e.key === 'ArrowLeft') {
+          setLightboxData(prev => ({ ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }));
+        }
+      };
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        document.body.style.overflow = 'unset';
+        window.removeEventListener('keydown', handleKeyDown);
+      };
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+  }, [lightboxData]);
+
+  const handleTouchStart = (e) => setTouchStartX(e.changedTouches[0].clientX);
+  const handleTouchEnd = (e) => {
+    if (!lightboxData) return;
+    const touchEndX = e.changedTouches[0].clientX;
+    const distance = touchStartX - touchEndX;
+    if (distance > 50) {
+      setLightboxData(prev => ({ ...prev, index: (prev.index + 1) % prev.images.length }));
+    } else if (distance < -50) {
+      setLightboxData(prev => ({ ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }));
+    }
+  };
+
   const activePrice = selectedVariant?.price || product.price;
   const activeComparePrice = selectedVariant?.compareAtPrice || product.compareAtPrice;
+  const activeInventoryCount = selectedVariant?.inventoryCount ?? product.inventoryCount ?? 10;
   
   const formatPrice = (amount) => amount != null ? `Rs. ${amount.toLocaleString()}` : '';
 
@@ -141,12 +182,16 @@ export default function ProductClient({ product }) {
       
       {/* LEFT: Image Gallery */}
       <div className="w-full lg:w-[55%] flex flex-col gap-4">
-        <div className="w-full aspect-[4/5] bg-[#F4F0E8] relative overflow-hidden">
+        <div className="w-full aspect-square bg-[#F4F0E8] relative overflow-hidden group">
           {viewingImage ? (
             <img 
               src={viewingImage} 
               alt={product.name}
-              className="absolute inset-0 w-full h-full object-cover mix-blend-multiply transition-opacity duration-500"
+              onClick={() => {
+                const idx = galleryImages.indexOf(viewingImage);
+                setLightboxData({ images: galleryImages, index: Math.max(0, idx) });
+              }}
+              className="absolute inset-0 w-full h-full object-cover mix-blend-multiply transition-transform duration-700 cursor-zoom-in group-hover:scale-105"
             />
           ) : (
             <div className="w-full h-full bg-black/5" />
@@ -201,7 +246,7 @@ export default function ProductClient({ product }) {
           <h1 className="font-serif text-3xl md:text-5xl lg:text-6xl text-[#1A1A1A] leading-tight mb-4">
             {product.name}
           </h1>
-          <div className="flex items-baseline gap-4 mb-6">
+          <div className="flex items-center gap-4 mb-6 flex-wrap">
             <span className="font-sans font-medium text-2xl text-[#1A1A1A] tracking-[0.1em]">
               {formatPrice(activePrice)}
             </span>
@@ -210,6 +255,19 @@ export default function ProductClient({ product }) {
                 {formatPrice(activeComparePrice)}
               </span>
             )}
+            {activeInventoryCount <= 0 ? (
+               <span className="font-sans text-[9px] uppercase tracking-widest text-white ml-2 md:ml-4 bg-black px-3 py-1.5 border border-black rounded-sm shadow-sm">
+                 Out of Stock
+               </span>
+            ) : activeInventoryCount < 10 ? (
+               <span className="font-sans text-[9px] uppercase tracking-widest text-[#CC0000] ml-2 md:ml-4 bg-[#FFE5E5] px-3 py-1.5 border border-[#FFD5D5] rounded-sm">
+                 Only {activeInventoryCount} left in stock
+               </span>
+            ) : activeInventoryCount < 15 ? (
+               <span className="font-sans text-[9px] uppercase tracking-widest text-[#1A1A1A] ml-2 md:ml-4 bg-[#F4F0E8] border border-[#EAE5DF] px-3 py-1.5 rounded-sm">
+                 Limited Stock
+               </span>
+            ) : null}
           </div>
           <p className="font-sans font-light text-[#666666] text-sm md:text-base leading-relaxed">
             {product.description}
@@ -303,9 +361,10 @@ export default function ProductClient({ product }) {
           <div className="col-span-1 lg:col-span-8 flex items-center gap-4 h-[64px]">
             <button 
               onClick={() => addItem({ product, variant: selectedVariant, quantity })}
-              className="flex-1 h-full bg-[#1A1A1A] text-white font-sans text-xs font-medium tracking-[0.2em] uppercase hover:bg-[#3A3532] transition-colors shadow-sm cursor-pointer"
+              disabled={activeInventoryCount <= 0}
+              className="flex-1 h-full bg-[#1A1A1A] text-white font-sans text-xs font-medium tracking-[0.2em] uppercase hover:bg-[#3A3532] transition-colors shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#1A1A1A]"
             >
-              Add to Cart
+              {activeInventoryCount <= 0 ? 'Out of Stock' : 'Add to Cart'}
             </button>
             <WishlistToggleButton 
               productId={product.id} 
@@ -433,6 +492,40 @@ export default function ProductClient({ product }) {
                   <label className="font-sans text-[10px] uppercase tracking-widest text-[#666666]">Review</label>
                   <textarea className="w-full border border-[#EAE5DF] px-4 py-3 font-sans text-sm outline-none focus:border-[#1A1A1A] transition-colors bg-transparent min-h-[120px]" placeholder="What did you like or dislike?" value={reviewForm.comment} onChange={e => setReviewForm({...reviewForm, comment: e.target.value})} required></textarea>
                 </div>
+                
+                <div className="flex flex-col gap-2 mt-2">
+                  <label className="font-sans text-[10px] uppercase tracking-widest text-[#666666]">Photos (Optional)</label>
+                  
+                  {reviewForm.images && reviewForm.images.length > 0 && (
+                    <div className="flex flex-wrap gap-3 mb-2">
+                      {reviewForm.images.map((img, idx) => (
+                        <div key={idx} className="relative w-20 h-20 bg-[#F4F0E8] border border-[#EAE5DF] rounded-sm overflow-hidden group/img">
+                          <img src={img} alt={`Upload ${idx}`} className="w-full h-full object-cover mix-blend-multiply" />
+                          <button 
+                            type="button"
+                            onClick={() => setReviewForm(prev => ({ ...prev, images: prev.images.filter((_, i) => i !== idx) }))}
+                            className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity"
+                          >
+                            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {(!reviewForm.images || reviewForm.images.length < 3) && (
+                    <div className="mt-2 mb-4">
+                      <CloudinaryUpload 
+                        onUploadSuccess={(url) => setReviewForm(prev => ({ ...prev, images: [...(prev.images || []), url] }))} 
+                        multiple={true}
+                        maxFiles={3 - (reviewForm.images?.length || 0)}
+                        text="Add Photos (Up to 3)"
+                        folder="ashleys_reviews"
+                        className="min-h-[100px] py-4"
+                      />
+                    </div>
+                  )}
+                </div>
                 <div className="flex gap-4 mt-2">
                   <button type="submit" disabled={isPending} className="flex-1 bg-[#1A1A1A] text-white py-4 font-sans text-xs uppercase tracking-[0.2em] hover:bg-[#3A3532] transition-colors disabled:opacity-50">
                     {isPending ? 'Saving...' : (product.existingReview ? 'Update Review' : 'Submit Review')}
@@ -470,6 +563,22 @@ export default function ProductClient({ product }) {
                   </div>
                   {review.title && <h4 className="font-serif text-xl text-[#1A1A1A] mt-2">{review.title}</h4>}
                   {review.comment && <p className="font-sans font-light text-sm text-[#3A3532] leading-relaxed">{review.comment}</p>}
+                  {review.images && review.images.length > 0 && (
+                    <div className="flex flex-wrap gap-3 mt-3">
+                      {review.images.map((img, idx) => (
+                        <div key={idx} className="w-20 h-20 md:w-24 md:h-24 bg-[#F4F0E8] border border-[#EAE5DF] rounded-sm overflow-hidden">
+                          <img 
+                            src={img} 
+                            alt={`Review ${idx}`} 
+                            className="w-full h-full object-cover mix-blend-multiply cursor-pointer hover:opacity-80 transition-opacity" 
+                            onClick={() => {
+                               setLightboxData({ images: review.images, index: idx });
+                            }} 
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))
             ) : (
@@ -481,6 +590,55 @@ export default function ProductClient({ product }) {
           </div>
         </div>
       </div>
+
+      {/* Review Image Lightbox Modal */}
+      {lightboxData && (
+        <div 
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4 md:p-12 transition-opacity"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          onClick={() => setLightboxData(null)}
+        >
+          <button 
+            onClick={() => setLightboxData(null)}
+            className="absolute top-6 right-6 md:top-10 md:right-10 text-white hover:text-[#8A8784] transition-colors z-[110]"
+          >
+            <svg className="w-8 h-8 md:w-10 md:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+          
+          {lightboxData.images.length > 1 && (
+            <>
+              <button 
+                onClick={(e) => { e.stopPropagation(); setLightboxData(prev => ({ ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length })); }}
+                className="absolute left-2 md:left-8 top-1/2 -translate-y-1/2 text-white hover:text-[#8A8784] transition-colors z-[110] p-2 md:p-4"
+              >
+                <svg className="w-10 h-10 md:w-14 md:h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" d="M15 19l-7-7 7-7"></path></svg>
+              </button>
+              <button 
+                onClick={(e) => { e.stopPropagation(); setLightboxData(prev => ({ ...prev, index: (prev.index + 1) % prev.images.length })); }}
+                className="absolute right-2 md:right-8 top-1/2 -translate-y-1/2 text-white hover:text-[#8A8784] transition-colors z-[110] p-2 md:p-4"
+              >
+                <svg className="w-10 h-10 md:w-14 md:h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" d="M9 5l7 7-7 7"></path></svg>
+              </button>
+              
+              <div className="absolute bottom-6 md:bottom-10 left-1/2 -translate-x-1/2 flex gap-2 z-[110]">
+                {lightboxData.images.map((_, i) => (
+                  <div key={i} className={`w-2 h-2 rounded-full transition-colors ${i === lightboxData.index ? 'bg-white' : 'bg-white/30'}`} />
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="relative w-full h-full max-w-7xl mx-auto flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+            <img 
+              key={lightboxData.index}
+              src={lightboxData.images[lightboxData.index]} 
+              alt={`Customer Review ${lightboxData.index + 1}`} 
+              className="max-w-full max-h-full object-contain shadow-2xl animate-in fade-in duration-300"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

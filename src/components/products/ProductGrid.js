@@ -45,6 +45,17 @@ export default function ProductGrid({ title, products, subtitle }) {
                   ) : (
                     <div className="w-full h-full bg-black/5"></div>
                   )}
+
+                  {/* Stock Badge */}
+                  {product.inventoryCount < 10 ? (
+                    <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-1.5 font-sans text-[9px] uppercase tracking-widest text-[#CC0000] border border-[#FFE5E5] rounded-sm z-20 shadow-sm">
+                      Only {product.inventoryCount} in stock
+                    </div>
+                  ) : product.inventoryCount < 15 ? (
+                    <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-1.5 font-sans text-[9px] uppercase tracking-widest text-[#1A1A1A] border border-[#EAE5DF] rounded-sm z-20 shadow-sm">
+                      Limited Stock
+                    </div>
+                  ) : null}
                   
                   {/* Hover Icons (Bottom Center) */}
                   <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4 opacity-100 lg:opacity-0 group-hover:opacity-100 transition-all duration-300 transform lg:translate-y-4 group-hover:translate-y-0 z-30">

@@ -11,7 +11,7 @@ export async function submitReview(productId, productSlug, data) {
       return { error: "You must be signed in to leave a review." };
     }
 
-    const { rating, title, comment } = data;
+    const { rating, title, comment, images = [] } = data;
     
     // Ensure rating is an integer since Prisma schema defines it as Int
     const roundedRating = Math.max(1, Math.min(5, Math.round(rating)));
@@ -31,7 +31,8 @@ export async function submitReview(productId, productSlug, data) {
         data: {
           rating: roundedRating,
           title,
-          comment
+          comment,
+          images
         }
       });
     } else {
@@ -41,6 +42,7 @@ export async function submitReview(productId, productSlug, data) {
           rating: roundedRating,
           title,
           comment,
+          images,
           productId,
           userId: session.user.id
         }

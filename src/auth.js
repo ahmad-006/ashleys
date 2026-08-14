@@ -48,6 +48,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async session({ session, token }) {
       if (token?.sub && session.user) {
         session.user.id = token.sub;
+        
+        // Fetch latest user data from DB to ensure image and name are up-to-date
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.sub },
+            select: { image: true, name: true, role: true }
+          });
+          if (dbUser) {
+            session.user.image = dbUser.image;
+            session.user.name = dbUser.name;
+            session.user.role = dbUser.role;
+          }
+        } catch (error) {
+          console.error("Error fetching user session data:", error);
+        }
       }
       return session;
     },

@@ -13,9 +13,9 @@ export default function CategoryGrid({ title, categories, hideViewAll = false })
         {/* 2x4 Grid on Desktop, 4x2 on Mobile */}
         <div className="w-full grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
           {categories.map((cat) => (
-            <Link href={`/collections/${cat.slug}`} key={cat.id} className="w-full aspect-[3/4] bg-[#F4F0E8] relative overflow-hidden flex flex-col group select-none rounded-none">
+            <Link href={`/all-products?category=${cat.slug}`} key={cat.id} className="w-full aspect-[3/4] bg-[#F4F0E8] relative overflow-hidden flex flex-col group select-none rounded-none">
               {/* Dynamic Image for Category */}
-              <img src={`https://picsum.photos/seed/${cat.slug}/600/800`} alt={cat.name} className="absolute inset-0 w-full h-full object-cover grayscale opacity-90 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-1000" />
+              <img src={cat.imageUrl || `https://picsum.photos/seed/${cat.slug}/600/800`} alt={cat.name} className="absolute inset-0 w-full h-full object-cover grayscale opacity-90 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-1000" />
               
               {/* Dark Gradient for Text Legibility */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-80 group-hover:opacity-60 transition-opacity duration-500"></div>

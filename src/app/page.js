@@ -74,6 +74,8 @@ const formatProducts = (products) => products.map(p => {
     compareAtPrice: p.compareAtPrice,
     slug: p.slug,
     imageUrl: p.imageUrl,
+    images: p.images || [],
+    inventoryCount: p.inventoryCount ?? 10,
     averageRating,
     totalReviews,
     variants: p.variants ? p.variants.map(v => ({

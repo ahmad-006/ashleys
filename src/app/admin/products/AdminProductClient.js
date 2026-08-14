@@ -5,6 +5,7 @@ import { addProduct, updateProduct, deleteProduct } from "@/app/actions/admin";
 import CloudinaryUpload from "@/components/admin/CloudinaryUpload";
 import { toast } from "sonner";
 import { Playfair_Display } from "next/font/google";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 
 const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic', 'normal'] });
 
@@ -25,6 +26,8 @@ export default function AdminProductClient({ products, categories }) {
 
   // Variants State
   const [variants, setVariants] = useState([]);
+
+  const [deleteModal, setDeleteModal] = useState({ isOpen: false, productId: null });
 
   const handleEditClick = (product) => {
     setEditingProduct(product);
@@ -51,13 +54,17 @@ export default function AdminProductClient({ products, categories }) {
   };
 
   const handleDeleteClick = async (id) => {
-    if (confirm("Are you sure you want to delete this product? This action cannot be undone.")) {
-      const res = await deleteProduct(id);
-      if (res.success) {
-        toast.success("Product deleted successfully.");
-      } else {
-        toast.error(res.error || "Failed to delete product.");
-      }
+    setDeleteModal({ isOpen: true, productId: id });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteModal.productId) return;
+    const res = await deleteProduct(deleteModal.productId);
+    setDeleteModal({ isOpen: false, productId: null });
+    if (res.success) {
+      toast.success("Product deleted successfully.");
+    } else {
+      toast.error(res.error || "Failed to delete product.");
     }
   };
 
@@ -181,7 +188,7 @@ export default function AdminProductClient({ products, categories }) {
                   <input required name="name" defaultValue={editingProduct?.name || ''} type="text" className="w-full h-12 border border-[#EAE5DF] bg-transparent px-4 font-sans text-sm focus:outline-none focus:border-[#1A1A1A] rounded-sm" />
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div>
                     <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Price (PKR)</label>
                     <input required name="price" defaultValue={editingProduct?.price || ''} type="number" min="0" className="w-full h-12 border border-[#EAE5DF] bg-transparent px-4 font-sans text-sm focus:outline-none focus:border-[#1A1A1A] rounded-sm" />
@@ -193,6 +200,10 @@ export default function AdminProductClient({ products, categories }) {
                   <div>
                     <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Weight (kg)</label>
                     <input name="weight" defaultValue={editingProduct?.weight || '0'} type="number" step="0.01" min="0" className="w-full h-12 border border-[#EAE5DF] bg-transparent px-4 font-sans text-sm focus:outline-none focus:border-[#1A1A1A] rounded-sm" />
+                  </div>
+                  <div>
+                    <label className="block font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Stock (Qty)</label>
+                    <input name="inventoryCount" defaultValue={editingProduct?.inventoryCount ?? '10'} type="number" min="0" className="w-full h-12 border border-[#EAE5DF] bg-transparent px-4 font-sans text-sm focus:outline-none focus:border-[#1A1A1A] rounded-sm" />
                   </div>
                 </div>
 
@@ -367,7 +378,7 @@ export default function AdminProductClient({ products, categories }) {
                       </div>
 
                       {/* Variant Fields */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 flex-1 pr-8">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4 flex-1 pr-8">
                         <div>
                           <label className="block font-sans text-[9px] uppercase tracking-widest text-[#8A8784] mb-1">Option 1 Value</label>
                           <input type="text" placeholder="e.g. Small" value={variant.option1Value || ''} onChange={(e) => handleVariantChange(index, 'option1Value', e.target.value)} className="w-full h-10 border border-[#EAE5DF] bg-white px-3 font-sans text-sm focus:outline-none focus:border-[#1A1A1A] rounded-sm" />
@@ -391,6 +402,10 @@ export default function AdminProductClient({ products, categories }) {
                         <div>
                           <label className="block font-sans text-[9px] uppercase tracking-widest text-[#8A8784] mb-1">Weight</label>
                           <input type="number" step="0.01" placeholder="Base Weight" value={variant.weight || ''} onChange={(e) => handleVariantChange(index, 'weight', e.target.value)} className="w-full h-10 border border-[#EAE5DF] bg-white px-3 font-sans text-sm focus:outline-none focus:border-[#1A1A1A] rounded-sm" />
+                        </div>
+                        <div>
+                          <label className="block font-sans text-[9px] uppercase tracking-widest text-[#8A8784] mb-1">Stock (Qty)</label>
+                          <input type="number" placeholder="Qty" value={variant.inventoryCount ?? 10} onChange={(e) => handleVariantChange(index, 'inventoryCount', e.target.value)} className="w-full h-10 border border-[#EAE5DF] bg-white px-3 font-sans text-sm focus:outline-none focus:border-[#1A1A1A] rounded-sm" />
                         </div>
                       </div>
                     </div>
@@ -479,6 +494,17 @@ export default function AdminProductClient({ products, categories }) {
           </table>
         </div>
       </div>
+
+      <ConfirmModal 
+        isOpen={deleteModal.isOpen} 
+        title="Delete Product" 
+        message="Are you sure you want to delete this product? This action cannot be undone." 
+        confirmText="Delete" 
+        cancelText="Cancel" 
+        isDestructive={true} 
+        onConfirm={confirmDelete} 
+        onCancel={() => setDeleteModal({ isOpen: false, productId: null })} 
+      />
     </div>
   );
 }

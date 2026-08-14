@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import ProductClient from '@/components/products/ProductClient';
 import { auth } from '@/auth';
+import { connection } from 'next/server';
 
 import { cacheLife, cacheTag } from 'next/cache';
 
@@ -32,6 +33,7 @@ export default async function ProductPage({ params }) {
   }
 
   // Determine wishlist and review status dynamically without busting the product data cache
+  await connection(); // Opt into dynamic rendering to prevent prerender crash in Next.js 15
   const session = await auth();
   let isWishlisted = false;
   let existingReview = null;

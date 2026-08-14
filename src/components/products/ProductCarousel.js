@@ -145,6 +145,21 @@ export default function ProductCarousel({ title, products, viewMoreLink = null, 
                   <div className="w-full h-full bg-black/0 group-hover:bg-black/5 transition-colors duration-500"></div>
                 )}
                 
+                {/* Stock Badge */}
+                {product.inventoryCount <= 0 ? (
+                  <div className="absolute top-4 left-4 bg-black/90 backdrop-blur-sm px-3 py-1.5 font-sans text-[9px] uppercase tracking-widest text-white border border-black rounded-sm z-20 shadow-sm">
+                    Out of Stock
+                  </div>
+                ) : product.inventoryCount < 10 ? (
+                  <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-1.5 font-sans text-[9px] uppercase tracking-widest text-[#CC0000] border border-[#FFE5E5] rounded-sm z-20 shadow-sm">
+                    Only {product.inventoryCount} in stock
+                  </div>
+                ) : product.inventoryCount < 15 ? (
+                  <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-1.5 font-sans text-[9px] uppercase tracking-widest text-[#1A1A1A] border border-[#EAE5DF] rounded-sm z-20 shadow-sm">
+                    Limited Stock
+                  </div>
+                ) : null}
+
                 {/* Hover Icons (Bottom Center) */}
                 <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4 opacity-100 md:opacity-0 group-hover:opacity-100 transition-all duration-300 transform md:translate-y-4 group-hover:translate-y-0 z-30">
                   {/* Wishlist Button */}
@@ -200,9 +215,10 @@ export default function ProductCarousel({ title, products, viewMoreLink = null, 
                       e.preventDefault(); e.stopPropagation();
                       addItem({ product, quantity: 1 });
                     }}
-                    className={`mt-4 w-[80%] border ${t.btnBorder} ${t.text} py-2 font-sans text-[9px] uppercase tracking-widest ${t.btnHover} transition-colors`}
+                    disabled={product.inventoryCount <= 0}
+                    className={`mt-4 w-[80%] border ${t.btnBorder} ${t.text} py-2 font-sans text-[9px] uppercase tracking-widest ${t.btnHover} transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent`}
                   >
-                    Add to Cart
+                    {product.inventoryCount <= 0 ? 'Out of Stock' : 'Add to Cart'}
                   </button>
                 ) : (
                   <button 

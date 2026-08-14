@@ -4,7 +4,9 @@ import AdminCategoryClient from "./AdminCategoryClient";
 
 const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic', 'normal'] });
 
-export default async function AdminCategoriesPage() {
+import { Suspense } from "react";
+
+async function CategoriesList() {
   const categories = await prisma.category.findMany({
     include: {
       _count: {
@@ -14,6 +16,10 @@ export default async function AdminCategoriesPage() {
     orderBy: { createdAt: 'desc' }
   });
 
+  return <AdminCategoryClient categories={categories} />;
+}
+
+export default function AdminCategoriesPage() {
   return (
     <div className="max-w-5xl mx-auto animate-in fade-in duration-500">
       <div className="flex justify-between items-end mb-8">
@@ -23,7 +29,9 @@ export default async function AdminCategoriesPage() {
         </div>
       </div>
 
-      <AdminCategoryClient categories={categories} />
+      <Suspense fallback={<div className="py-10 text-center text-gray-500">Loading categories...</div>}>
+        <CategoriesList />
+      </Suspense>
     </div>
   );
 }

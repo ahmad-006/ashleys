@@ -6,7 +6,17 @@ import { useQuickView } from '@/context/QuickViewContext';
 import { useCartStore } from '@/store/useCartStore';
 import AshleysPromise from '@/components/brand/AshleysPromise';
 
-export default function ShopGrid({ products, categories, brands, totalPages, currentPage }) {
+export default function ShopGrid({ 
+  products, 
+  categories, 
+  brands, 
+  totalPages, 
+  currentPage,
+  basePath = '/all-products',
+  title = 'Shop All',
+  subtitle = 'The Master Catalog',
+  hideCategoryFilter = false
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { openQuickView } = useQuickView();
@@ -39,7 +49,7 @@ export default function ShopGrid({ products, categories, brands, totalPages, cur
     if (key !== 'page') params.delete('page');
     
     startTransition(() => {
-      router.push(`/all-products?${params.toString()}`);
+      router.push(`${basePath}?${params.toString()}`);
     });
     
     if (key === 'category' || key === 'brand') {
@@ -58,7 +68,7 @@ export default function ShopGrid({ products, categories, brands, totalPages, cur
     params.delete('page');
     
     startTransition(() => {
-      router.push(`/all-products?${params.toString()}`);
+      router.push(`${basePath}?${params.toString()}`);
     });
   };
   
@@ -72,7 +82,7 @@ export default function ShopGrid({ products, categories, brands, totalPages, cur
     params.delete('page');
     
     startTransition(() => {
-      router.push(`/all-products?${params.toString()}`);
+      router.push(`${basePath}?${params.toString()}`);
     });
   };
 
@@ -161,28 +171,30 @@ export default function ShopGrid({ products, categories, brands, totalPages, cur
             </div>
 
             {/* Category Filter */}
-            <div>
-              <h3 className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#8A8784] mb-4 border-b border-[#EAE5DF] pb-3">Category</h3>
-              <div className="flex flex-col space-y-3">
-                <button 
-                  onClick={() => updateFilters('category', 'all')}
-                  className={`text-left font-sans text-sm transition-colors group flex items-center justify-between ${currentCategory === 'all' ? 'text-[#1A1A1A] font-medium' : 'text-[#666666] hover:text-[#1A1A1A]'}`}
-                >
-                  <span>All Categories</span>
-                  {currentCategory === 'all' && <span className="w-1.5 h-1.5 rounded-full bg-[#1A1A1A]"></span>}
-                </button>
-                {categories.map(cat => (
+            {!hideCategoryFilter && (
+              <div>
+                <h3 className="font-sans text-[10px] uppercase tracking-[0.2em] text-[#8A8784] mb-4 border-b border-[#EAE5DF] pb-3">Category</h3>
+                <div className="flex flex-col space-y-3">
                   <button 
-                    key={cat.id}
-                    onClick={() => updateFilters('category', cat.slug)}
-                    className={`text-left font-sans text-sm transition-colors group flex items-center justify-between ${currentCategory === cat.slug ? 'text-[#1A1A1A] font-medium' : 'text-[#666666] hover:text-[#1A1A1A]'}`}
+                    onClick={() => updateFilters('category', 'all')}
+                    className={`text-left font-sans text-sm transition-colors group flex items-center justify-between ${currentCategory === 'all' ? 'text-[#1A1A1A] font-medium' : 'text-[#666666] hover:text-[#1A1A1A]'}`}
                   >
-                    <span>{cat.name}</span>
-                    {currentCategory === cat.slug && <span className="w-1.5 h-1.5 rounded-full bg-[#1A1A1A]"></span>}
+                    <span>All Categories</span>
+                    {currentCategory === 'all' && <span className="w-1.5 h-1.5 rounded-full bg-[#1A1A1A]"></span>}
                   </button>
-                ))}
+                  {categories.map(cat => (
+                    <button 
+                      key={cat.id}
+                      onClick={() => updateFilters('category', cat.slug)}
+                      className={`text-left font-sans text-sm transition-colors group flex items-center justify-between ${currentCategory === cat.slug ? 'text-[#1A1A1A] font-medium' : 'text-[#666666] hover:text-[#1A1A1A]'}`}
+                    >
+                      <span>{cat.name}</span>
+                      {currentCategory === cat.slug && <span className="w-1.5 h-1.5 rounded-full bg-[#1A1A1A]"></span>}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
             
             {/* Brands Filter */}
             {brands.length > 0 && (
@@ -277,8 +289,14 @@ export default function ShopGrid({ products, categories, brands, totalPages, cur
         
         {/* Page Header (Moved here for layout alignment) */}
         <div className="hidden md:flex flex-col items-start mb-10 pb-4 border-b border-[#EAE5DF]">
-          <span className="font-sans text-[10px] uppercase tracking-[0.3em] text-[#666666] mb-3">The Master Catalog</span>
-          <h1 className="font-serif text-5xl text-[#1A1A1A] italic">Shop All</h1>
+          <span className="font-sans text-[10px] uppercase tracking-[0.3em] text-[#666666] mb-3">
+            {currentCategory !== 'all' ? 'Curated Collection' : subtitle}
+          </span>
+          <h1 className="font-serif text-5xl text-[#1A1A1A] italic">
+            {currentCategory !== 'all' 
+              ? (categories.find(c => c.slug === currentCategory)?.name || title)
+              : title}
+          </h1>
         </div>
 
         {/* Loading Overlay */}
@@ -292,9 +310,9 @@ export default function ShopGrid({ products, categories, brands, totalPages, cur
                 <svg className="w-6 h-6 text-[#A39B8E]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"></path></svg>
              </div>
              <p className="font-serif text-3xl text-[#1A1A1A] mb-3">No curations found</p>
-             <p className="font-sans text-sm text-[#666666] max-w-md">We couldn't find any products matching your current filters. Try selecting a different category or broader price range.</p>
+             <p className="font-sans text-sm text-[#666666] max-w-md">We couldn't find any products matching your current filters. Try adjusting your selections.</p>
              <button onClick={() => {
-                 router.push('/all-products');
+                 router.push(basePath);
              }} className="mt-8 border-b border-[#1A1A1A] pb-1 font-sans text-xs uppercase tracking-widest text-[#1A1A1A] hover:text-[#8A8784] hover:border-[#8A8784] transition-colors">
                Clear All Filters
              </button>
@@ -325,6 +343,21 @@ export default function ShopGrid({ products, categories, brands, totalPages, cur
                     <div className="w-full h-full bg-black/5"></div>
                   )}
                   
+                  {/* Stock Badge */}
+                  {product.inventoryCount <= 0 ? (
+                    <div className="absolute top-4 left-4 bg-black/90 backdrop-blur-sm px-3 py-1.5 font-sans text-[9px] uppercase tracking-widest text-white border border-black rounded-sm z-20 shadow-sm">
+                      Out of Stock
+                    </div>
+                  ) : product.inventoryCount < 10 ? (
+                    <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-1.5 font-sans text-[9px] uppercase tracking-widest text-[#CC0000] border border-[#FFE5E5] rounded-sm z-20 shadow-sm">
+                      Only {product.inventoryCount} in stock
+                    </div>
+                  ) : product.inventoryCount < 15 ? (
+                    <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm px-3 py-1.5 font-sans text-[9px] uppercase tracking-widest text-[#1A1A1A] border border-[#EAE5DF] rounded-sm z-20 shadow-sm">
+                      Limited Stock
+                    </div>
+                  ) : null}
+
                   {/* Hover Icons (Bottom Center) */}
                   <div className="absolute bottom-6 left-0 right-0 flex justify-center gap-4 opacity-100 lg:opacity-0 group-hover/product:opacity-100 transition-all duration-300 transform lg:translate-y-4 group-hover/product:translate-y-0 z-30">
                     <div onClick={(e) => e.stopPropagation()}>
@@ -376,9 +409,10 @@ export default function ShopGrid({ products, categories, brands, totalPages, cur
                           e.preventDefault(); e.stopPropagation();
                           addItem({ product, quantity: 1 });
                         }}
-                        className="w-full border border-[#1A1A1A] text-[#1A1A1A] py-2 font-sans text-[10px] uppercase tracking-widest hover:bg-[#1A1A1A] hover:text-white transition-colors"
+                        disabled={product.inventoryCount <= 0}
+                        className="w-full border border-[#1A1A1A] text-[#1A1A1A] py-2 font-sans text-[10px] uppercase tracking-widest hover:bg-[#1A1A1A] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[#1A1A1A]"
                       >
-                        Add to Cart
+                        {product.inventoryCount <= 0 ? 'Out of Stock' : 'Add to Cart'}
                       </button>
                     ) : (
                       <button 
