@@ -2,7 +2,6 @@ import "./globals.css";
 import Header from "@/components/layout/Header";
 import { prisma } from '@/lib/db';
 import ClientProviders from "@/components/providers/ClientProviders";
-import { Toaster } from 'sonner';
 import CartDrawer from '@/components/cart/CartDrawer';
 import CartSync from '@/components/cart/CartSync';
 
@@ -50,7 +49,6 @@ export default async function RootLayout({ children }) {
           <CartDrawer />
           <Header categories={categories} totalProductsCount={totalProductsCount} featuredProducts={featuredProducts} />
           <main className="flex-1 w-full">{children}</main>
-          <Toaster />
         </ClientProviders>
       </body>
     </html>
