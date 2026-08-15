@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition, useOptimistic } from "react";
 import { Playfair_Display } from "next/font/google";
 import { toast } from "sonner";
 import { updateOrderStatus } from "@/app/actions/admin";
@@ -8,58 +8,53 @@ import { updateOrderStatus } from "@/app/actions/admin";
 const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic', 'normal'] });
 
 export default function AdminOrdersClient({ initialOrders }) {
-  const [orders, setOrders] = useState(initialOrders);
-  const [updatingId, setUpdatingId] = useState(null);
-  
   const [paymentModal, setPaymentModal] = useState({ isOpen: false, orderId: null, action: null });
-  const [receiptModal, setReceiptModal] = useState({ isOpen: false, url: null });
+  const [isPending, startTransition] = useTransition();
 
-  const handleStatusChange = async (orderId, newStatus) => {
-    setUpdatingId(orderId);
-    
-    // Optimistic update
-    const previousOrders = [...orders];
-    setOrders(orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+  const [optimisticOrders, dispatchOrders] = useOptimistic(
+    initialOrders,
+    (state, action) => {
+      if (action.type === 'UPDATE_STATUS') {
+        return state.map(o => o.id === action.payload.orderId ? { ...o, status: action.payload.newStatus } : o);
+      }
+      if (action.type === 'UPDATE_PAYMENT') {
+        return state.map(o => o.id === action.payload.orderId ? { ...o, paymentStatus: action.payload.newStatus } : o);
+      }
+      return state;
+    }
+  );
 
-    try {
+  const handleStatusChange = (orderId, newStatus) => {
+    startTransition(async () => {
+      dispatchOrders({ type: 'UPDATE_STATUS', payload: { orderId, newStatus } });
       const res = await updateOrderStatus(orderId, newStatus);
       if (res?.error) {
-        setOrders(previousOrders); // revert
         toast.error(res.error);
       } else {
         toast.success(`Order status updated to ${newStatus}`);
       }
-    } catch (error) {
-      setOrders(previousOrders); // revert
-      toast.error("Failed to update status");
-    } finally {
-      setUpdatingId(null);
-    }
+    });
   };
 
-  const handlePaymentVerification = async () => {
+  const handlePaymentVerification = () => {
     if (!paymentModal.orderId || !paymentModal.action) return;
     
     const { orderId, action } = paymentModal;
-    setUpdatingId(orderId);
     setPaymentModal({ isOpen: false, orderId: null, action: null });
     
-    const previousOrders = [...orders];
-    setOrders(orders.map(o => o.id === orderId ? { ...o, paymentStatus: action } : o));
-    
-    try {
-      const res = await fetch('/api/admin/orders/payment', {
-        method: 'POST',
-        body: JSON.stringify({ orderId, paymentStatus: action })
-      });
-      if (!res.ok) throw new Error();
-      toast.success(`Payment ${action === 'PAID' ? 'Verified' : 'Declined'}`);
-    } catch {
-      setOrders(previousOrders);
-      toast.error("Failed to verify payment");
-    } finally {
-      setUpdatingId(null);
-    }
+    startTransition(async () => {
+      dispatchOrders({ type: 'UPDATE_PAYMENT', payload: { orderId, newStatus: action } });
+      try {
+        const res = await fetch('/api/admin/orders/payment', {
+          method: 'POST',
+          body: JSON.stringify({ orderId, paymentStatus: action })
+        });
+        if (!res.ok) throw new Error();
+        toast.success(`Payment ${action === 'PAID' ? 'Verified' : 'Declined'}`);
+      } catch {
+        toast.error("Failed to verify payment");
+      }
+    });
   };
 
   const getDisplayPaymentStatus = (status) => {
@@ -91,11 +86,11 @@ export default function AdminOrdersClient({ initialOrders }) {
               </tr>
             </thead>
             <tbody>
-              {orders.map(order => {
+              {optimisticOrders.map(order => {
                 const needsPaymentVerification = order.paymentMethod === 'BANK_TRANSFER' && ['PENDING', 'VERIFYING'].includes(order.paymentStatus);
                 
                 return (
-                  <tr key={order.id} className="border-b border-[#EAE5DF] last:border-0 hover:bg-[#FDFBF7] transition-colors">
+                  <tr key={order.id} className={`border-b border-[#EAE5DF] last:border-0 hover:bg-[#FDFBF7] transition-all ${isPending ? 'opacity-70' : 'opacity-100'}`}>
                     <td className="p-4">
                       <p className="font-serif text-lg text-[#1A1A1A] mb-1">#{order.id.slice(-6).toUpperCase()}</p>
                       <p className="font-sans text-[10px] text-[#8A8784] uppercase tracking-wider mb-2">
@@ -165,7 +160,7 @@ export default function AdminOrdersClient({ initialOrders }) {
                         <div className="flex flex-col gap-2">
                           <button 
                             onClick={() => setPaymentModal({ isOpen: true, orderId: order.id, action: 'PAID' })}
-                            disabled={updatingId === order.id || !order.paymentProofUrl}
+                            disabled={isPending || !order.paymentProofUrl}
                             className={`w-full py-2 px-2 font-sans text-[9px] uppercase tracking-widest transition-colors rounded-sm cursor-pointer disabled:opacity-50 ${order.paymentProofUrl ? 'bg-[#1A1A1A] text-white hover:bg-[#3A3532]' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}`}
                             title={!order.paymentProofUrl ? "Wait for user to upload receipt" : "Approve this payment"}
                           >
@@ -173,7 +168,7 @@ export default function AdminOrdersClient({ initialOrders }) {
                           </button>
                           <button 
                             onClick={() => setPaymentModal({ isOpen: true, orderId: order.id, action: 'FAILED' })}
-                            disabled={updatingId === order.id}
+                            disabled={isPending}
                             className="w-full bg-[#FFF5F5] border border-[#FFE0E0] text-[#CC0000] py-2 px-2 font-sans text-[9px] uppercase tracking-widest hover:bg-[#FFE5E5] transition-colors rounded-sm cursor-pointer disabled:opacity-50"
                           >
                             Reject Payment
@@ -184,7 +179,7 @@ export default function AdminOrdersClient({ initialOrders }) {
                           <span className="block font-sans text-[8px] uppercase text-[#8A8784] mb-1">Order Status</span>
                           <select 
                             value={order.status}
-                            disabled={updatingId === order.id}
+                            disabled={isPending}
                             onChange={(e) => handleStatusChange(order.id, e.target.value)}
                             className="w-full h-8 border border-[#EAE5DF] bg-white px-2 font-sans text-[9px] uppercase tracking-widest text-[#1A1A1A] focus:outline-none focus:border-[#1A1A1A] rounded-sm cursor-pointer disabled:opacity-50"
                           >
@@ -200,7 +195,7 @@ export default function AdminOrdersClient({ initialOrders }) {
                   </tr>
                 );
               })}
-              {orders.length === 0 && (
+              {optimisticOrders.length === 0 && (
                 <tr>
                   <td colSpan="5" className="p-12 text-center font-sans text-sm text-[#8A8784]">
                     No orders found.

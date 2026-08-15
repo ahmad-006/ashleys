@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useTransition, useOptimistic } from "react";
 import { addProduct, updateProduct, deleteProduct } from "@/app/actions/admin";
 import CloudinaryUpload from "@/components/admin/CloudinaryUpload";
 import { toast } from "sonner";
@@ -12,10 +12,26 @@ const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic', 'norma
 export default function AdminProductClient({ products, categories }) {
   const [isAdding, setIsAdding] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [uploadedImageUrl, setUploadedImageUrl] = useState("");
   const [uploadedGalleryUrls, setUploadedGalleryUrls] = useState([]);
   const formRef = useRef(null);
+  const [isPending, startTransition] = useTransition();
+
+  const [optimisticProducts, dispatchProducts] = useOptimistic(
+    products,
+    (state, action) => {
+      switch (action.type) {
+        case 'DELETE':
+          return state.filter(p => p.id !== action.payload);
+        case 'ADD':
+          return [action.payload, ...state];
+        case 'UPDATE':
+          return state.map(p => p.id === action.payload.id ? { ...p, ...action.payload } : p);
+        default:
+          return state;
+      }
+    }
+  );
   
   // Category State
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -53,19 +69,24 @@ export default function AdminProductClient({ products, categories }) {
     }, 100);
   };
 
-  const handleDeleteClick = async (id) => {
+  const handleDeleteClick = (id) => {
     setDeleteModal({ isOpen: true, productId: id });
   };
 
-  const confirmDelete = async () => {
+  const confirmDelete = () => {
     if (!deleteModal.productId) return;
-    const res = await deleteProduct(deleteModal.productId);
+    const idToDelete = deleteModal.productId;
     setDeleteModal({ isOpen: false, productId: null });
-    if (res.success) {
-      toast.success("Product deleted successfully.");
-    } else {
-      toast.error(res.error || "Failed to delete product.");
-    }
+
+    startTransition(async () => {
+      dispatchProducts({ type: 'DELETE', payload: idToDelete });
+      const res = await deleteProduct(idToDelete);
+      if (res.success) {
+        toast.success("Product deleted successfully.");
+      } else {
+        toast.error(res.error || "Failed to delete product.");
+      }
+    });
   };
 
   const handleAddSpec = () => setSpecs([...specs, { key: "", value: "" }]);
@@ -124,12 +145,37 @@ export default function AdminProductClient({ products, categories }) {
       formData.append("variants", JSON.stringify(validVariants));
     }
 
-    const res = editingProduct 
-      ? await updateProduct(editingProduct.id, formData)
-      : await addProduct(formData);
+    const optimisticPayload = {
+      id: editingProduct ? editingProduct.id : `temp-${Date.now()}`,
+      name: formData.get("name"),
+      price: parseInt(formData.get("price")),
+      compareAtPrice: formData.get("compareAtPrice") ? parseInt(formData.get("compareAtPrice")) : null,
+      inventoryCount: parseInt(formData.get("inventoryCount")),
+      isFeatured: formData.get("isFeatured") === "on",
+      imageUrl: uploadedImageUrl,
+      category: categories.find(c => c.id === selectedCategory) || { name: newCategoryName || "Unknown" },
+      categoryId: selectedCategory
+    };
 
-    if (res.success) {
-      toast.success(`Product ${editingProduct ? 'updated' : 'added'} successfully!`);
+    startTransition(async () => {
+      if (editingProduct) {
+        dispatchProducts({ type: 'UPDATE', payload: optimisticPayload });
+        const res = await updateProduct(editingProduct.id, formData);
+        if (res.success) {
+          toast.success("Product updated successfully!");
+        } else {
+          toast.error(res.error || "Failed to update product");
+        }
+      } else {
+        dispatchProducts({ type: 'ADD', payload: optimisticPayload });
+        const res = await addProduct(formData);
+        if (res.success) {
+          toast.success("Product added successfully!");
+        } else {
+          toast.error(res.error || "Failed to add product");
+        }
+      }
+
       setIsAdding(false);
       setEditingProduct(null);
       setUploadedImageUrl("");
@@ -139,10 +185,7 @@ export default function AdminProductClient({ products, categories }) {
       setSelectedCategory("");
       setNewCategoryName("");
       e.target.reset();
-    } else {
-      toast.error(res.error || `Failed to ${editingProduct ? 'update' : 'add'} product`);
-    }
-    setLoading(false);
+    });
   };
 
   const toggleAdding = () => {
@@ -419,10 +462,10 @@ export default function AdminProductClient({ products, categories }) {
 
             <button 
               type="submit" 
-              disabled={loading}
+              disabled={isPending}
               className="mt-4 w-full h-14 bg-[#1A1A1A] text-white font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors rounded-sm disabled:opacity-50"
             >
-              {loading ? (editingProduct ? "Updating Product..." : "Adding Product...") : (editingProduct ? "Update Product" : "Save Product")}
+              {isPending ? (editingProduct ? "Updating Product..." : "Adding Product...") : (editingProduct ? "Update Product" : "Save Product")}
             </button>
           </form>
         </div>
@@ -443,8 +486,8 @@ export default function AdminProductClient({ products, categories }) {
               </tr>
             </thead>
             <tbody>
-              {products.map(product => (
-                <tr key={product.id} className="border-b border-[#EAE5DF] last:border-0 hover:bg-[#FDFBF7] transition-colors">
+              {optimisticProducts.map(product => (
+                <tr key={product.id} className={`border-b border-[#EAE5DF] last:border-0 hover:bg-[#FDFBF7] transition-all ${isPending ? 'opacity-70' : 'opacity-100'}`}>
                   <td className="p-4 w-24">
                     <div className="w-16 h-16 bg-[#F4F0E8] rounded-sm overflow-hidden">
                       <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover mix-blend-multiply" />
@@ -470,20 +513,22 @@ export default function AdminProductClient({ products, categories }) {
                   <td className="p-4 text-right space-x-3">
                     <button 
                       onClick={() => handleEditClick(product)}
-                      className="px-3 py-1.5 border border-[#EAE5DF] text-[#1A1A1A] hover:bg-[#FDFBF7] hover:border-[#1A1A1A] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm"
+                      disabled={isPending}
+                      className="px-3 py-1.5 border border-[#EAE5DF] text-[#1A1A1A] hover:bg-[#FDFBF7] hover:border-[#1A1A1A] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm disabled:opacity-50"
                     >
                       Edit
                     </button>
                     <button 
                       onClick={() => handleDeleteClick(product.id)}
-                      className="px-3 py-1.5 border border-[#FFE5E5] text-[#CC0000] hover:bg-[#FFF5F5] hover:border-[#CC0000] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm"
+                      disabled={isPending}
+                      className="px-3 py-1.5 border border-[#FFE5E5] text-[#CC0000] hover:bg-[#FFF5F5] hover:border-[#CC0000] font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm disabled:opacity-50"
                     >
                       Delete
                     </button>
                   </td>
                 </tr>
               ))}
-              {products.length === 0 && (
+              {optimisticProducts.length === 0 && (
                 <tr>
                   <td colSpan="5" className="p-12 text-center font-sans text-sm text-[#8A8784]">
                     No products found. Click "Add New Product" to create your first item.
