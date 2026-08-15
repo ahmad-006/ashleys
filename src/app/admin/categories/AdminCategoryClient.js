@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition, useOptimistic } from "react";
 import { createCategory, updateCategory, deleteCategory } from "@/app/actions/admin";
 import { toast } from "sonner";
 import { Playfair_Display } from "next/font/google";
@@ -12,9 +12,25 @@ const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic', 'norma
 export default function AdminCategoryClient({ categories }) {
   const [isAdding, setIsAdding] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, categoryId: null });
   const [imageUrl, setImageUrl] = useState("");
+  const [isPending, startTransition] = useTransition();
+
+  const [optimisticCategories, dispatchCategories] = useOptimistic(
+    categories,
+    (state, action) => {
+      switch (action.type) {
+        case 'ADD':
+          return [...state, { ...action.payload, id: `temp-${Date.now()}`, _count: { products: 0 } }];
+        case 'UPDATE':
+          return state.map(c => c.id === action.payload.id ? { ...c, ...action.payload } : c);
+        case 'DELETE':
+          return state.filter(c => c.id !== action.payload);
+        default:
+          return state;
+      }
+    }
+  );
 
   const handleOpenAdd = () => {
     setEditingCategory(null);
@@ -28,33 +44,34 @@ export default function AdminCategoryClient({ categories }) {
     setIsAdding(true);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
-
+    
     const formData = new FormData(e.target);
     formData.append("imageUrl", imageUrl);
 
-    let res;
-    if (editingCategory) {
-      res = await updateCategory(editingCategory.id, formData);
-    } else {
-      res = await createCategory(formData);
-    }
-    
-    if (res.success) {
-      toast.success(editingCategory ? "Category updated successfully!" : "Category created successfully!");
+    const name = formData.get("name");
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+
+    startTransition(async () => {
+      if (editingCategory) {
+        dispatchCategories({ type: 'UPDATE', payload: { id: editingCategory.id, name, slug, imageUrl } });
+        const res = await updateCategory(editingCategory.id, formData);
+        if (res.success) toast.success("Category updated successfully!");
+        else toast.error(res.error || "Failed to update category");
+      } else {
+        dispatchCategories({ type: 'ADD', payload: { name, slug, imageUrl } });
+        const res = await createCategory(formData);
+        if (res.success) toast.success("Category created successfully!");
+        else toast.error(res.error || "Failed to create category");
+      }
       setIsAdding(false);
       setEditingCategory(null);
       setImageUrl("");
-      e.target.reset();
-    } else {
-      toast.error(res.error || "Failed to save category");
-    }
-    setLoading(false);
+    });
   };
 
-  const handleDelete = async (id, productCount) => {
+  const handleDelete = (id, productCount) => {
     if (productCount > 0) {
       toast.error("Cannot delete category because it has active products.");
       return;
@@ -62,15 +79,20 @@ export default function AdminCategoryClient({ categories }) {
     setDeleteModal({ isOpen: true, categoryId: id });
   };
 
-  const confirmDelete = async () => {
+  const confirmDelete = () => {
     if (!deleteModal.categoryId) return;
-    const res = await deleteCategory(deleteModal.categoryId);
+    const idToDelete = deleteModal.categoryId;
     setDeleteModal({ isOpen: false, categoryId: null });
-    if (res.success) {
-      toast.success("Category deleted.");
-    } else {
-      toast.error(res.error || "Failed to delete category.");
-    }
+
+    startTransition(async () => {
+      dispatchCategories({ type: 'DELETE', payload: idToDelete });
+      const res = await deleteCategory(idToDelete);
+      if (res.success) {
+        toast.success("Category deleted.");
+      } else {
+        toast.error(res.error || "Failed to delete category.");
+      }
+    });
   };
 
   return (
@@ -167,8 +189,8 @@ export default function AdminCategoryClient({ categories }) {
               </tr>
             </thead>
             <tbody>
-              {categories.map(category => (
-                <tr key={category.id} className="border-b border-[#EAE5DF] last:border-0 hover:bg-[#FDFBF7] transition-colors">
+              {optimisticCategories.map(category => (
+                <tr key={category.id} className={`border-b border-[#EAE5DF] last:border-0 hover:bg-[#FDFBF7] transition-all ${isPending ? 'opacity-70' : 'opacity-100'}`}>
                   <td className="p-4">
                     {category.imageUrl ? (
                       <div className="w-10 h-10 bg-[#F4F0E8] rounded-sm overflow-hidden">
@@ -187,22 +209,24 @@ export default function AdminCategoryClient({ categories }) {
                     /{category.slug}
                   </td>
                   <td className="p-4 text-center">
-                    <span className={`inline-flex items-center justify-center w-8 h-8 rounded-full font-sans text-xs ${category._count.products > 0 ? 'bg-[#F4F0E8] text-[#1A1A1A]' : 'bg-gray-100 text-gray-400'}`}>
-                      {category._count.products}
+                    <span className={`inline-flex items-center justify-center w-8 h-8 rounded-full font-sans text-xs ${category._count?.products > 0 ? 'bg-[#F4F0E8] text-[#1A1A1A]' : 'bg-gray-100 text-gray-400'}`}>
+                      {category._count?.products || 0}
                     </span>
                   </td>
                   <td className="p-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button 
                         onClick={() => handleOpenEdit(category)}
-                        className="px-3 py-1.5 border border-[#EAE5DF] text-[#1A1A1A] font-sans text-[9px] uppercase tracking-widest hover:border-[#1A1A1A] transition-all rounded-sm"
+                        disabled={isPending}
+                        className="px-3 py-1.5 border border-[#EAE5DF] text-[#1A1A1A] font-sans text-[9px] uppercase tracking-widest hover:border-[#1A1A1A] transition-all rounded-sm disabled:opacity-50"
                       >
                         Edit
                       </button>
                       <button 
-                        onClick={() => handleDelete(category.id, category._count.products)}
-                        className={`px-3 py-1.5 border font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm ${category._count.products > 0 ? 'border-[#EAE5DF] text-[#CCCCCC] cursor-not-allowed' : 'border-[#FFE5E5] text-[#CC0000] hover:bg-[#FFF5F5] hover:border-[#CC0000]'}`}
-                        title={category._count.products > 0 ? "Cannot delete category with active products" : "Delete category"}
+                        onClick={() => handleDelete(category.id, category._count?.products || 0)}
+                        disabled={isPending}
+                        className={`px-3 py-1.5 border font-sans text-[9px] uppercase tracking-widest transition-all rounded-sm disabled:opacity-50 ${category._count?.products > 0 ? 'border-[#EAE5DF] text-[#CCCCCC] cursor-not-allowed' : 'border-[#FFE5E5] text-[#CC0000] hover:bg-[#FFF5F5] hover:border-[#CC0000]'}`}
+                        title={category._count?.products > 0 ? "Cannot delete category with active products" : "Delete category"}
                       >
                         Delete
                       </button>
@@ -210,7 +234,7 @@ export default function AdminCategoryClient({ categories }) {
                   </td>
                 </tr>
               ))}
-              {categories.length === 0 && (
+              {optimisticCategories.length === 0 && (
                 <tr>
                   <td colSpan="5" className="p-12 text-center font-sans text-sm text-[#8A8784]">
                     No categories found. Click "Add New Category" to create your first one.
