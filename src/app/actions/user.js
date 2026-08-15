@@ -84,13 +84,27 @@ export async function removeAddress(addressId) {
   }
 
   try {
-    // Ensure the address belongs to the user before deleting
-    await prisma.address.delete({
-      where: { 
-        id: addressId,
-        userId: session.user.id // Security check
-      }
+    const address = await prisma.address.findUnique({
+      where: { id: addressId, userId: session.user.id },
+      include: { _count: { select: { orders: true } } }
     });
+
+    if (!address) {
+      return { error: "Address not found or unauthorized" };
+    }
+
+    if (address._count.orders > 0) {
+      // Detach from user to preserve order history
+      await prisma.address.update({
+        where: { id: addressId },
+        data: { userId: null, isDefault: false }
+      });
+    } else {
+      // Safe to delete completely
+      await prisma.address.delete({
+        where: { id: addressId }
+      });
+    }
 
     revalidatePath("/account");
     return { success: true };

@@ -253,8 +253,8 @@ model Address {
   country    String  @default("Pakistan")
   isDefault  Boolean @default(false) @map("is_default")
 
-  userId String @map("user_id")
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   orders Order[]
 

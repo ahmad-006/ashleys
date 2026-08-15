@@ -221,14 +221,39 @@ export async function updateProduct(id, formData) {
     }
 
     if (variantsRaw) {
-      // For a simple admin implementation, we delete existing variants and recreate them.
-      // Note: In production, this might fail if variants are linked to existing orders without Cascade delete.
-      try {
-        await prisma.productVariant.deleteMany({ where: { productId: id } });
-        dataToUpdate.variants = { create: variantsData };
-      } catch(e) {
-        console.error("Could not delete existing variants", e);
+      const existingVariants = await prisma.productVariant.findMany({ where: { productId: id } });
+      const incomingSkus = variantsData.map(v => v.sku);
+      
+      // Separate creates and updates
+      const variantsToCreate = [];
+      const variantsToUpdate = [];
+      
+      for (const variant of variantsData) {
+        const existing = existingVariants.find(v => v.sku === variant.sku);
+        if (existing) {
+          variantsToUpdate.push({ where: { id: existing.id }, data: variant });
+        } else {
+          variantsToCreate.push(variant);
+        }
       }
+
+      // Handle removed variants safely
+      const removedVariants = existingVariants.filter(v => !incomingSkus.includes(v.sku));
+      
+      // We process these one by one
+      for (const rv of removedVariants) {
+        try {
+          await prisma.productVariant.delete({ where: { id: rv.id } });
+        } catch (e) {
+          // If it fails (e.g. linked to order), zero out inventory to 'remove' it from sale
+          await prisma.productVariant.update({ where: { id: rv.id }, data: { inventoryCount: 0 } });
+        }
+      }
+      
+      dataToUpdate.variants = {
+        create: variantsToCreate,
+        update: variantsToUpdate
+      };
     }
 
     await prisma.product.update({
@@ -255,9 +280,23 @@ export async function deleteProduct(id) {
     const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true } });
     if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
 
-    await prisma.product.delete({
-      where: { id }
+    // Check if the product exists in any orders to prevent breaking order history
+    const orderItemsCount = await prisma.orderItem.count({
+      where: { productId: id }
     });
+
+    if (orderItemsCount > 0) {
+      return { error: "Cannot delete product because it has already been ordered by customers. Please set its inventory to 0 to remove it from sale." };
+    }
+
+    // Since onDelete: Cascade is not set in Prisma schema, manually delete dependent entities
+    await prisma.$transaction([
+      prisma.review.deleteMany({ where: { productId: id } }),
+      prisma.cartItem.deleteMany({ where: { productId: id } }),
+      prisma.wishlistItem.deleteMany({ where: { productId: id } }),
+      prisma.productVariant.deleteMany({ where: { productId: id } }),
+      prisma.product.delete({ where: { id } })
+    ]);
 
     revalidatePath("/admin/products");
     revalidatePath("/");
@@ -265,7 +304,7 @@ export async function deleteProduct(id) {
     return { success: true };
   } catch (error) {
     console.error("Error deleting product:", error);
-    return { error: "Failed to delete product." };
+    return { error: "Failed to delete product due to database constraints." };
   }
 }
 
