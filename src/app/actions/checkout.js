@@ -2,12 +2,23 @@
 
 import { prisma } from "@/lib/db";
 import { auth } from "@/auth";
+import { sendEmail } from "@/lib/mail";
+import { getOrderConfirmationHtml } from "@/lib/emailTemplates";
 
 export async function processCheckout(formData) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
       return { success: false, error: "Unauthorized. Please log in." };
+    }
+
+    // Fetch user from DB to verify email status
+    const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+    if (!user) {
+      return { success: false, error: "User not found." };
+    }
+    if (!user.emailVerified) {
+      return { success: false, error: "You must verify your email address before checking out." };
     }
     
     // Extract Address Data
@@ -39,12 +50,20 @@ export async function processCheckout(formData) {
     
     // Calculate total amount natively to prevent tampering
     let subtotal = 0;
+    let totalWeight = 0;
     for (const item of cart.items) {
       const price = item.variant?.price || item.product.price;
       subtotal += price * item.quantity;
+
+      const weight = item.variant?.weight ?? item.product.weight ?? 0;
+      totalWeight += weight * item.quantity;
     }
     
-    const shipping = 250;
+    let shipping = 250; // Base rate for up to 1kg
+    if (totalWeight > 1) {
+      shipping += Math.ceil(totalWeight - 1) * 100; // 100 Rs per additional kg
+    }
+
     const totalAmount = subtotal + shipping;
     
     // Execute Order creation in a secure Transaction
@@ -112,6 +131,14 @@ export async function processCheckout(formData) {
               variantId: item.variantId
             }))
           }
+        },
+        include: {
+          orderItems: {
+            include: {
+              product: true,
+              variant: true
+            }
+          }
         }
       });
       
@@ -122,6 +149,33 @@ export async function processCheckout(formData) {
       
       return newOrder;
     });
+
+    // Send Order Confirmation Email asynchronously
+    if (user.email) {
+      sendEmail({
+        to: user.email,
+        subject: `Order Confirmation #${order.id.slice(-8).toUpperCase()} - Ashley's`,
+        html: getOrderConfirmationHtml(order, user)
+      }).catch(err => console.error("Failed to send order confirmation email:", err));
+    }
+
+    // Notify all admins asynchronously
+    prisma.user.findMany({ where: { role: 'ADMIN' }, select: { email: true } })
+      .then(async (admins) => {
+        const { getAdminNewOrderAlertHtml } = await import('@/lib/emailTemplates');
+        const adminHtml = getAdminNewOrderAlertHtml(order, user);
+        
+        admins.forEach(admin => {
+          if (admin.email) {
+            sendEmail({
+              to: admin.email,
+              subject: `🚨 New Order #${order.id.slice(-8).toUpperCase()} - Rs. ${order.totalAmount.toLocaleString()}`,
+              html: adminHtml
+            }).catch(err => console.error("Failed to send admin alert to:", admin.email, err));
+          }
+        });
+      })
+      .catch(err => console.error("Failed to fetch admins for notification:", err));
     
     return { success: true, orderId: order.id };
     

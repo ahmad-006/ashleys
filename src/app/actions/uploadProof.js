@@ -36,6 +36,25 @@ export async function processPaymentProof(orderId, fileUrl) {
       }
     });
 
+    // Notify all admins asynchronously
+    prisma.user.findMany({ where: { role: 'ADMIN' }, select: { email: true } })
+      .then(async (admins) => {
+        const { getAdminPaymentProofAlertHtml } = await import('@/lib/emailTemplates');
+        const { sendEmail } = await import('@/lib/mail');
+        const adminHtml = getAdminPaymentProofAlertHtml(orderId, fileUrl, session.user.name, session.user.email);
+        
+        admins.forEach(admin => {
+          if (admin.email) {
+            sendEmail({
+              to: admin.email,
+              subject: `💳 Payment Proof Uploaded for Order #${orderId.slice(-8).toUpperCase()}`,
+              html: adminHtml
+            }).catch(err => console.error("Failed to send admin payment alert to:", admin.email, err));
+          }
+        });
+      })
+      .catch(err => console.error("Failed to fetch admins for payment notification:", err));
+
     return { success: true };
 
   } catch (error) {

@@ -23,7 +23,17 @@ export default function CheckoutClient({ cart, user, addresses = [] }) {
   });
 
   const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shipping = 250; // Flat rate shipping for Pakistan
+  
+  const totalWeight = cart.items.reduce((sum, item) => {
+    const itemWeight = item.variant?.weight ?? item.product.weight ?? 0;
+    return sum + (itemWeight * item.quantity);
+  }, 0);
+
+  let shipping = 250; // Base rate for up to 1kg
+  if (totalWeight > 1) {
+    shipping += Math.ceil(totalWeight - 1) * 100; // 100 Rs per additional kg
+  }
+
   const total = subtotal + shipping;
 
   const handleChange = (e) => {
@@ -43,6 +53,13 @@ export default function CheckoutClient({ cart, user, addresses = [] }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    if (!user.emailVerified) {
+      toast.error("Please verify your email from your dashboard before checking out.");
+      router.push("/account");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -233,7 +250,7 @@ export default function CheckoutClient({ cart, user, addresses = [] }) {
                 <span>Rs. {subtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between items-center font-sans text-sm text-[#666666]">
-                <span>Shipping (Flat Rate)</span>
+                <span>Shipping {totalWeight > 0 ? `(${totalWeight}kg)` : '(Standard)'}</span>
                 <span>Rs. {shipping.toLocaleString()}</span>
               </div>
             </div>
