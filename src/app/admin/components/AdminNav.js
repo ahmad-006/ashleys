@@ -11,6 +11,7 @@ export default function AdminNav() {
     { href: "/admin/orders", label: "Orders" },
     { href: "/admin/products", label: "Products" },
     { href: "/admin/categories", label: "Categories" },
+    { href: "/admin/storefront", label: "Storefront" },
   ];
 
   return (

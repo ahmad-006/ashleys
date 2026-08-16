@@ -404,10 +404,25 @@ export async function updateOrderStatus(orderId, newStatus) {
 
     if (!orderId || !newStatus) return { error: "Missing required fields" };
 
-    await prisma.order.update({
+    const updatedOrder = await prisma.order.update({
       where: { id: orderId },
-      data: { status: newStatus }
+      data: { status: newStatus },
+      include: {
+        user: true
+      }
     });
+
+    // Send Status Update Email
+    if (updatedOrder.user?.email) {
+      const { sendEmail } = await import('@/lib/mail');
+      const { getOrderStatusUpdateHtml } = await import('@/lib/emailTemplates');
+      
+      sendEmail({
+        to: updatedOrder.user.email,
+        subject: `Order Update #${updatedOrder.id.slice(-8).toUpperCase()} - Ashley's`,
+        html: getOrderStatusUpdateHtml(updatedOrder, newStatus)
+      }).catch(err => console.error("Failed to send status update email:", err));
+    }
 
     revalidatePath("/admin/orders");
     return { success: true };
@@ -416,4 +431,190 @@ export async function updateOrderStatus(orderId, newStatus) {
     return { error: "Failed to update order status." };
   }
 }
+// STOREFRONT SETTINGS (Banners & Sections)
+export async function seedHomepageSections() {
+  try {
+    const count = await prisma.homepageSection.count();
+    
+    if (count === 0) {
+      await prisma.homepageSection.createMany({
+        data: [
+          { type: 'HERO', order: 1, isVisible: true },
+          { type: 'FEATURED', title: 'Featured Items', order: 2, isVisible: true },
+          { type: 'TOP_SELLING', title: 'Top Selling', order: 3, isVisible: true },
+          { type: 'NEW_ARRIVALS', title: 'New Arrivals', order: 4, isVisible: true },
+        ]
+      });
+    }
+  } catch (error) {
+    console.error("Failed to seed homepage sections:", error);
+  }
+}
 
+export async function manageBanner(formData, bannerId = null) {
+  try {
+    const session = await auth();
+    if (!session?.user?.email) return { error: "Unauthorized" };
+    const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true }});
+    if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
+
+    const imageUrl = formData.get("imageUrl");
+    const mobileImageUrl = formData.get("mobileImageUrl") || null;
+    const linkUrl = formData.get("linkUrl") || null;
+    const isActive = formData.get("isActive") === "on" || formData.get("isActive") === "true";
+
+    if (!imageUrl) return { error: "Desktop image is required." };
+
+    if (bannerId) {
+      await prisma.banner.update({
+        where: { id: bannerId },
+        data: { imageUrl, mobileImageUrl, linkUrl, isActive }
+      });
+    } else {
+      // Find max order
+      const last = await prisma.banner.findFirst({ orderBy: { order: 'desc' }});
+      await prisma.banner.create({
+        data: { 
+          imageUrl, 
+          mobileImageUrl, 
+          linkUrl, 
+          isActive,
+          order: last ? last.order + 1 : 1
+        }
+      });
+    }
+    
+    revalidatePath("/");
+    revalidatePath("/admin/storefront");
+    return { success: true };
+  } catch (error) {
+    console.error("Error managing banner:", error);
+    return { error: "Failed to save banner." };
+  }
+}
+
+export async function deleteBanner(id) {
+  try {
+    const session = await auth();
+    if (!session?.user?.email) return { error: "Unauthorized" };
+    const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true }});
+    if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
+
+    await prisma.banner.delete({ where: { id } });
+    revalidatePath("/");
+    revalidatePath("/admin/storefront");
+    return { success: true };
+  } catch (error) {
+    return { error: "Failed to delete banner." };
+  }
+}
+
+export async function reorderBanners(orderedIds) {
+  try {
+    const session = await auth();
+    if (!session?.user?.email) return { error: "Unauthorized" };
+    const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true }});
+    if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
+
+    for (let i = 0; i < orderedIds.length; i++) {
+      await prisma.banner.update({
+        where: { id: orderedIds[i] },
+        data: { order: i + 1 }
+      });
+    }
+
+    revalidatePath("/");
+    revalidatePath("/admin/storefront");
+    return { success: true };
+  } catch (error) {
+    return { error: "Failed to reorder banners." };
+  }
+}
+
+export async function updateSectionConfig(sectionId, config) {
+  try {
+    const session = await auth();
+    if (!session?.user?.email) return { error: "Unauthorized" };
+    const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true }});
+    if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
+
+    await prisma.homepageSection.update({
+      where: { id: sectionId },
+      data: { config }
+    });
+
+    revalidatePath("/");
+    revalidatePath("/admin/storefront");
+    return { success: true };
+  } catch (error) {
+    return { error: "Failed to update config." };
+  }
+}
+
+export async function updateHomepageLayout(sections) {
+  try {
+    const session = await auth();
+    if (!session?.user?.email) return { error: "Unauthorized" };
+    const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true }});
+    if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
+
+    // Bulk update
+    await prisma.$transaction(
+      sections.map((s, i) => 
+        prisma.homepageSection.update({
+          where: { id: s.id },
+          data: { order: i + 1, isVisible: s.isVisible, title: s.title || null }
+        })
+      )
+    );
+
+    revalidatePath("/");
+    revalidatePath("/admin/storefront");
+    return { success: true };
+  } catch (error) {
+    console.error(error);
+    return { error: "Failed to update layout." };
+  }
+}
+
+export async function addCategorySection(categoryId) {
+  try {
+    const session = await auth();
+    if (!session?.user?.email) return { error: "Unauthorized" };
+    const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true }});
+    if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
+
+    const last = await prisma.homepageSection.findFirst({ orderBy: { order: 'desc' }});
+    
+    await prisma.homepageSection.create({
+      data: {
+        type: 'CATEGORY_ROW',
+        categoryId,
+        order: last ? last.order + 1 : 1,
+        isVisible: true
+      }
+    });
+
+    revalidatePath("/");
+    revalidatePath("/admin/storefront");
+    return { success: true };
+  } catch (error) {
+    return { error: "Failed to add category row." };
+  }
+}
+
+export async function deleteSection(sectionId) {
+  try {
+    const session = await auth();
+    if (!session?.user?.email) return { error: "Unauthorized" };
+    const dbUser = await prisma.user.findUnique({ where: { email: session.user.email }, select: { role: true }});
+    if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
+
+    await prisma.homepageSection.delete({ where: { id: sectionId }});
+    revalidatePath("/");
+    revalidatePath("/admin/storefront");
+    return { success: true };
+  } catch (error) {
+    return { error: "Failed to delete section." };
+  }
+}
