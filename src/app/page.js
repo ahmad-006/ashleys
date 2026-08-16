@@ -1,176 +1,70 @@
-import { prisma } from '@/lib/db';
 import HeroSlider from '@/components/layout/HeroSlider';
 import ProductCarousel from '@/components/products/ProductCarousel';
-import ProductGrid from '@/components/products/ProductGrid';
 import CategoryGrid from '@/components/categories/CategoryGrid';
 import AboutBrand from '@/components/brand/AboutBrand';
 import AshleysPromise from '@/components/brand/AshleysPromise';
 
-import { unstable_cache } from 'next/cache';
-
-const getHomepageData = unstable_cache(
-  async () => {
-    const totalProductsCount = await prisma.product.count();
-    const categories = await prisma.category.findMany({ 
-      take: 8,
-      orderBy: { name: 'asc' }
-    });
-
-    if (totalProductsCount < 12) {
-      const allProductsRaw = await prisma.product.findMany({
-        take: 10,
-        orderBy: { createdAt: 'desc' },
-        include: { variants: true, reviews: true }
-      });
-      return { type: 'small', totalProductsCount, categories, allProductsRaw };
-    }
-    
-    const [newArrivalsRaw, featuredRaw, topSellingRaw, collectionRows] = await Promise.all([
-      prisma.product.findMany({
-        take: 8,
-        orderBy: { createdAt: 'desc' },
-        include: { variants: true, reviews: true }
-      }),
-      prisma.product.findMany({
-        take: 8,
-        where: { isFeatured: true },
-        include: { variants: true, reviews: true }
-      }),
-      prisma.product.findMany({
-        take: 8,
-        orderBy: { createdAt: 'asc' }, // Simulating top selling
-        include: { variants: true, reviews: true }
-      }),
-      prisma.category.findMany({
-        take: 3,
-        include: {
-          products: {
-            take: 8,
-            orderBy: { createdAt: 'desc' },
-            include: { variants: true, reviews: true }
-          }
-        }
-      })
-    ]);
-
-    return { type: 'massive', totalProductsCount, categories, newArrivalsRaw, featuredRaw, topSellingRaw, collectionRows };
-  },
-  ['homepage-data'],
-  { revalidate: 3600, tags: ['homepage', 'products', 'categories'] }
-);
-
-const formatProducts = (products) => products.map(p => {
-  const totalReviews = p.reviews?.length || 0;
-  const averageRating = totalReviews > 0 
-    ? (p.reviews.reduce((acc, curr) => acc + curr.rating, 0) / totalReviews).toFixed(1)
-    : 0;
-
-  return {
-    id: p.id,
-    name: p.name,
-    description: p.description,
-    price: p.price,
-    rawPrice: p.price,
-    compareAtPrice: p.compareAtPrice,
-    slug: p.slug,
-    imageUrl: p.imageUrl,
-    images: p.images || [],
-    inventoryCount: p.inventoryCount ?? 10,
-    averageRating,
-    totalReviews,
-    variants: p.variants ? p.variants.map(v => ({
-      id: v.id,
-      sku: v.sku,
-      option1Value: v.option1Value,
-      option2Value: v.option2Value,
-      option3Value: v.option3Value,
-      price: v.price || null,
-      rawPrice: v.price,
-      compareAtPrice: v.compareAtPrice || null,
-      imageUrl: v.imageUrl,
-      inventoryCount: v.inventoryCount
-    })) : [],
-  };
-});
+import { getHomepageData } from '@/lib/data/homepage';
+import { formatProducts } from '@/lib/utils/formatters';
 
 export default async function Home() {
-  const data = await getHomepageData();
-  const { categories, totalProductsCount } = data;
+  const { hasSections, sections, categories } = await getHomepageData();
 
-  // -------------------------------------------
-  // BRANCH 1: SMALL CATALOGUE (< 12 Products)
-  // -------------------------------------------
-  if (data.type === 'small') {
-    const allProducts = formatProducts(data.allProductsRaw);
-
-    return (
-      <div className="w-full flex flex-col">
-        <HeroSlider />
-        
-        {allProducts.length > 0 && (
-          <ProductGrid title="The Initial Curation" products={allProducts} subtitle="Handpicked Selection" />
-        )}
-        
-        {categories.length >= 4 && (
-          <CategoryGrid title="Shop by Collection" categories={categories} />
-        )}
-        
-        <AshleysPromise />
-        <AboutBrand />
-      </div>
-    );
-  }
-
-  // -------------------------------------------
-  // BRANCH 2: MASSIVE CATALOGUE (>= 12 Products)
-  // -------------------------------------------
-  
-  const { newArrivalsRaw, featuredRaw, topSellingRaw, collectionRows } = data;
-
-  const newArrivals = formatProducts(newArrivalsRaw);
-  const featured = formatProducts(featuredRaw);
-  const topSelling = formatProducts(topSellingRaw);
+  // Find the index of the first CATEGORY_ROW to inject the CategoryGrid right above it
+  const firstCategoryRowIndex = sections.findIndex(s => s.type === 'CATEGORY_ROW');
+  const injectGridAtEnd = firstCategoryRowIndex === -1;
 
   return (
     <div className="w-full flex flex-col">
-      <HeroSlider />
-      
-      {/* 1. Featured */}
-      {featured.length > 0 && (
-        <ProductCarousel title="Featured Items" products={featured} theme="light" viewMoreLink="/collections/featured" />
+      {hasSections ? (
+        sections.map((section, index) => {
+          // If this is the first CATEGORY_ROW, inject the static CategoryGrid just before it
+          const shouldRenderGridHere = index === firstCategoryRowIndex;
+
+          let sectionComponent = null;
+
+          if (section.type === 'HERO') {
+            sectionComponent = <HeroSlider key={section.id} banners={section.banners} config={section.config} />;
+          } else {
+            // Alternating themes for Product rows
+            const theme = index % 2 === 0 ? "light" : "mist";
+
+            if (section.type === 'FEATURED' && section.products?.length > 0) {
+              sectionComponent = <ProductCarousel key={section.id} title={section.title || "Featured Items"} products={formatProducts(section.products)} theme={theme} viewMoreLink="/collections/featured" />;
+            } else if (section.type === 'TOP_SELLING' && section.products?.length > 0) {
+              sectionComponent = <ProductCarousel key={section.id} title={section.title || "Top Selling"} products={formatProducts(section.products)} theme={theme} viewMoreLink="/collections/best-sellers" />;
+            } else if (section.type === 'NEW_ARRIVALS' && section.products?.length > 0) {
+              sectionComponent = <ProductCarousel key={section.id} title={section.title || "New Arrivals"} products={formatProducts(section.products)} theme={theme} viewMoreLink="/collections/new-arrivals" />;
+            } else if (section.type === 'CATEGORY_ROW' && section.products?.length > 0 && section.category) {
+              sectionComponent = <ProductCarousel key={section.id} title={section.title || `More in ${section.category.name}`} products={formatProducts(section.products)} theme={theme} viewMoreLink={`/collections/${section.category.slug}`} />;
+            }
+          }
+
+          return (
+            <div key={`wrapper-${section.id}`} className="contents">
+              {shouldRenderGridHere && categories.length > 0 && (
+                <div className="mt-8">
+                  <CategoryGrid title="Shop by Collection" categories={categories} />
+                </div>
+              )}
+              {sectionComponent}
+            </div>
+          );
+        })
+      ) : (
+        // Fallback for before they run the seed command (by visiting admin/storefront)
+        <div className="min-h-[50vh] flex items-center justify-center">
+          <p className="font-sans text-sm text-[#8A8784]">No homepage layout configured. Please visit the Admin Storefront to set up.</p>
+        </div>
       )}
 
-      {/* 2. Top Selling */}
-      {topSelling.length > 0 && (
-        <ProductCarousel title="Top Selling" products={topSelling} theme="mist" viewMoreLink="/collections/best-sellers" />
+      {/* If there were no CATEGORY_ROWs at all, inject the CategoryGrid at the end of the sections */}
+      {injectGridAtEnd && categories.length > 0 && (
+        <div className="mt-8">
+          <CategoryGrid title="Shop by Collection" categories={categories} />
+        </div>
       )}
 
-      {/* 3. New Arrivals */}
-      {newArrivals.length > 0 && (
-        <ProductCarousel title="New Arrivals" products={newArrivals} theme="light" viewMoreLink="/collections/new-arrivals" />
-      )}
-
-      {/* 4. 2x4 Categories Grid */}
-      {categories.length > 0 && (
-        <CategoryGrid title="Shop by Collection" categories={categories} />
-      )}
-
-      {/* 5. First 2-3 Collections Products Rows */}
-      {collectionRows.map((cat, index) => {
-        if (cat.products.length === 0) return null;
-        // Alternate themes slightly for visual breaking
-        const theme = index % 2 === 0 ? "light" : "mist";
-        return (
-          <ProductCarousel 
-            key={cat.id} 
-            title={`More in ${cat.name}`} 
-            products={formatProducts(cat.products)} 
-            theme={theme} 
-            viewMoreLink={`/collections/${cat.slug}`} 
-          />
-        );
-      })}
-      
       <AshleysPromise />
       <AboutBrand />
     </div>
