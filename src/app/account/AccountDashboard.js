@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useOptimistic, useRef } from "react";
+import { useState, useTransition, useOptimistic, useRef, useEffect } from "react";
 import Link from "next/link";
 import LogoutButton from "@/components/auth/LogoutButton";
 import { updateProfile, addAddress, removeAddress, updateAddress, changePassword } from "@/app/actions/user";
@@ -19,6 +19,26 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
   const [passwordMsg, setPasswordMsg] = useState(null);
   const passwordFormRef = useRef(null);
   const [isPending, startTransition] = useTransition();
+
+  // Verification States
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyModalOpen, setIsVerifyModalOpen] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verifyMsg, setVerifyMsg] = useState(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    let timer;
+    if (resendCooldown > 0) {
+      timer = setInterval(() => {
+        setResendCooldown(prev => prev - 1);
+      }, 1000);
+    }
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [resendCooldown]);
 
   // Optimistic UI States
   const [optimisticName, setOptimisticName] = useOptimistic(user.name, (state, newName) => newName);
@@ -45,6 +65,52 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
       return state;
     }
   );
+
+  const handleSendVerificationOTP = async () => {
+    setIsSendingOtp(true);
+    setVerifyMsg(null);
+    try {
+      const res = await fetch('/api/auth/verify-email', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        setIsVerifyModalOpen(true);
+        setResendCooldown(60); // Start 60 second cooldown
+      } else {
+        setErrorMsg(data.error || "Failed to send code.");
+      }
+    } catch (err) {
+      setErrorMsg("An error occurred. Try again.");
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleConfirmVerification = async () => {
+    if (otp.length !== 6) {
+      setVerifyMsg({ type: 'error', text: 'Enter a valid 6-digit code.' });
+      return;
+    }
+    setIsVerifying(true);
+    setVerifyMsg(null);
+    try {
+      const res = await fetch('/api/auth/verify-email', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otp })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setVerifyMsg({ type: 'success', text: 'Email verified! Refreshing...' });
+        setTimeout(() => window.location.reload(), 1500);
+      } else {
+        setVerifyMsg({ type: 'error', text: data.error || "Invalid code." });
+      }
+    } catch (err) {
+      setVerifyMsg({ type: 'error', text: "An error occurred." });
+    } finally {
+      setIsVerifying(false);
+    }
+  };
 
   const handleUpdateProfile = (formData) => {
     setErrorMsg("");
@@ -283,8 +349,34 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
                       </div>
                       <div>
                         <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-2">Email Address</p>
-                        <p className="font-sans text-base md:text-lg text-[#1A1A1A] break-all">{user.email}</p>
+                        <div className="flex flex-col md:flex-row items-center gap-2 md:gap-3">
+                          <p className="font-sans text-base md:text-lg text-[#1A1A1A] break-all">
+                            {user.email} 
+                          </p>
+                          {user.emailVerified ? (
+                            <span className="inline-flex items-center justify-center bg-[#F0FFF4] text-[#22543D] text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-sm border border-[#C6F6D5]">Verified</span>
+                          ) : (
+                            <span className="inline-flex items-center justify-center bg-[#FFF5F5] text-[#CC0000] text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-sm border border-[#FFCCCC]">Unverified</span>
+                          )}
+                        </div>
                       </div>
+
+                      {!user.emailVerified && (
+                        <div className="bg-[#FDFBF7] border border-[#1A1A1A] p-6 mt-4">
+                          <h4 className="font-serif text-lg text-[#1A1A1A] mb-2">Verify Your Email</h4>
+                          <p className="font-sans text-xs text-[#666666] mb-4 leading-relaxed">
+                            You must verify your email address before you can complete any purchases. This secures your account and ensures you receive order updates.
+                          </p>
+                          <button 
+                            onClick={handleSendVerificationOTP}
+                            disabled={isSendingOtp}
+                            className="bg-[#1A1A1A] text-white px-6 py-2.5 font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors disabled:opacity-50"
+                          >
+                            {isSendingOtp ? "Sending Code..." : "Send Verification Code"}
+                          </button>
+                        </div>
+                      )}
+
                       <div className="pt-6 border-t border-[#EAE5DF] flex flex-col md:flex-row items-center md:items-start gap-2">
                         <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-0 md:mb-2 md:w-full">Account Status</p>
                         <div className="flex items-center gap-2 justify-center md:justify-start w-full">
@@ -640,6 +732,69 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
                 onClick={() => setAddressToDelete(null)} 
                 disabled={isPending} 
                 className="flex-1 border border-[#EAE5DF] px-4 py-3 font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] hover:bg-[#F5F5F5] transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Verification Modal */}
+      {isVerifyModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white p-8 max-w-sm w-full mx-4 shadow-xl border border-[#1A1A1A]">
+            <h3 className="font-serif text-2xl text-[#1A1A1A] mb-4">Enter Code</h3>
+            <p className="font-sans text-xs text-[#666666] mb-6 leading-relaxed">
+              We sent a 6-digit verification code to <strong>{user.email}</strong>. It will expire in 15 minutes.
+            </p>
+            
+            {verifyMsg && (
+              <div className={`mb-4 p-3 font-sans text-[10px] uppercase tracking-widest border ${verifyMsg.type === 'error' ? 'bg-[#FFF5F5] border-[#FFCCCC] text-[#CC0000]' : 'bg-[#F0FFF4] border-[#C6F6D5] text-[#22543D]'}`}>
+                {verifyMsg.text}
+              </div>
+            )}
+
+            <input 
+              type="text" 
+              maxLength={6}
+              value={otp}
+              onChange={(e) => setOtp(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && otp.length === 6 && !isVerifying) {
+                  handleConfirmVerification();
+                }
+              }}
+              autoFocus
+              placeholder="000000"
+              className="w-full text-center text-2xl tracking-[0.5em] border-b-2 border-[#1A1A1A] py-2 focus:outline-none mb-6 font-mono bg-transparent"
+            />
+            
+            <div className="flex flex-col gap-3">
+              <button 
+                onClick={handleConfirmVerification}
+                disabled={isVerifying || otp.length !== 6} 
+                className="w-full bg-[#1A1A1A] text-white px-4 py-3.5 font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors disabled:opacity-50"
+              >
+                {isVerifying ? "Verifying..." : "Verify"}
+              </button>
+              
+              <button 
+                onClick={() => {
+                  if (resendCooldown === 0) {
+                    handleSendVerificationOTP();
+                  }
+                }}
+                disabled={resendCooldown > 0 || isSendingOtp}
+                className="w-full text-center font-sans text-[10px] uppercase tracking-widest text-[#666666] hover:text-[#1A1A1A] transition-colors py-2 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              >
+                {resendCooldown > 0 ? `Didn't receive it? Resend in ${resendCooldown}s` : "Didn't receive it? Resend now"}
+              </button>
+
+              <button 
+                onClick={() => setIsVerifyModalOpen(false)} 
+                disabled={isVerifying} 
+                className="w-full border border-[#EAE5DF] px-4 py-3.5 font-sans text-[10px] uppercase tracking-widest text-[#1A1A1A] hover:bg-[#F5F5F5] transition-colors disabled:opacity-50 mt-2"
               >
                 Cancel
               </button>

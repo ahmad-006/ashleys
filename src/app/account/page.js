@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import AccountDashboard from "./AccountDashboard";
+import ForceLogout from "@/components/auth/ForceLogout";
 
 export const metadata = {
   title: "My Account | Ashley's",
@@ -35,7 +36,9 @@ export default async function AccountPage() {
   });
 
   if (!user) {
-    redirect("/login");
+    // Session exists but user was deleted in DB (orphaned session).
+    // Force a client-side logout to destroy the cookie and avoid infinite redirect loops.
+    return <ForceLogout />;
   }
 
   const defaultAddress = user.addresses.find(a => a.isDefault) || user.addresses[0];

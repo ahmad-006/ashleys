@@ -2,6 +2,8 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import CheckoutClient from "./CheckoutClient";
+import ForceLogout from "@/components/auth/ForceLogout";
+import UnverifiedGuard from "@/components/auth/UnverifiedGuard";
 
 export const metadata = {
   title: "Checkout | Ashley's",
@@ -25,6 +27,15 @@ export default async function CheckoutPage() {
       } 
     }
   });
+
+  if (!userWithAddresses) {
+    return <ForceLogout />;
+  }
+
+  // Guard: User must be verified to access checkout page at all
+  if (!userWithAddresses.emailVerified) {
+    return <UnverifiedGuard />;
+  }
 
   // Fetch user's cart from DB to ensure prices are accurate
   const cart = await prisma.cart.findUnique({
@@ -52,5 +63,5 @@ export default async function CheckoutPage() {
     }))
   };
 
-  return <CheckoutClient cart={formattedCart} user={session.user} addresses={userWithAddresses.addresses} />;
+  return <CheckoutClient cart={formattedCart} user={userWithAddresses} addresses={userWithAddresses.addresses} />;
 }
