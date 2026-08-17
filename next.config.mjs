@@ -2,9 +2,8 @@
 const nextConfig = {
   /* config options here */
   reactCompiler: true,
-  experimental: {
-    cacheComponents: true, // Enables the new cache model and "use cache" directive
-  },
+  cacheComponents: true, // Enables the new cache model and "use cache" directive
+  experimental: {},
   images: {
     remotePatterns: [
       {
@@ -12,6 +11,11 @@ const nextConfig = {
         hostname: 'res.cloudinary.com',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'picsum.photos',
+        pathname: '/**',
+      }
     ],
   },
 };

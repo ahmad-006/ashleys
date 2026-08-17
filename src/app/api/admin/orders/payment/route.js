@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { auth } from '@/auth';
+import { revalidatePath } from 'next/cache';
 
 export async function POST(req) {
   try {
@@ -19,6 +20,9 @@ export async function POST(req) {
       where: { id: orderId },
       data: { paymentStatus }
     });
+
+    revalidatePath('/admin/orders');
+    revalidatePath('/account');
 
     return NextResponse.json({ success: true, order: updatedOrder });
   } catch (error) {

@@ -90,9 +90,9 @@ export default function AdminOrdersClient({ initialOrders }) {
                 const needsPaymentVerification = order.paymentMethod === 'BANK_TRANSFER' && ['PENDING', 'VERIFYING'].includes(order.paymentStatus);
                 
                 return (
-                  <tr key={order.id} className={`border-b border-[#EAE5DF] last:border-0 hover:bg-[#FDFBF7] transition-all ${isPending ? 'opacity-70' : 'opacity-100'}`}>
+                  <tr key={order.id} className={`border-b border-[#EAE5DF] last:border-0 hover:bg-[#FDFBF7] transition-all ${isPending ? 'opacity-70' : 'opacity-100'} ${order.status === 'CANCELLED' ? 'bg-[#F9F9F9] opacity-60 grayscale' : ''}`}>
                     <td className="p-4">
-                      <p className="font-serif text-lg text-[#1A1A1A] mb-1">#{order.id.slice(-6).toUpperCase()}</p>
+                      <p className={`font-serif text-lg mb-1 ${order.status === 'CANCELLED' ? 'text-[#8A8784] line-through' : 'text-[#1A1A1A]'}`}>#{order.id.slice(-6).toUpperCase()}</p>
                       <p className="font-sans text-[10px] text-[#8A8784] uppercase tracking-wider mb-2">
                         {new Date(order.createdAt).toLocaleDateString()}
                       </p>
@@ -139,14 +139,14 @@ export default function AdminOrdersClient({ initialOrders }) {
                             </a>
                             <div className="flex flex-col gap-1">
                               <span className="font-sans text-[9px] uppercase tracking-widest text-[#1A1A1A] font-medium">Receipt Provided</span>
-                              <span className={`font-sans text-[8px] uppercase tracking-widest ${order.paymentStatus === 'PAID' ? 'text-green-600' : order.paymentStatus === 'FAILED' ? 'text-red-600' : 'text-[#8A8784]'}`}>
-                                {order.paymentStatus === 'PAID' ? 'Payment Verified' : order.paymentStatus === 'FAILED' ? 'Payment Declined' : 'Pending Approval'}
+                              <span className={`font-sans text-[8px] uppercase tracking-widest ${order.status === 'CANCELLED' ? 'text-[#8A8784]' : order.paymentStatus === 'PAID' ? 'text-green-600' : order.paymentStatus === 'FAILED' ? 'text-red-600' : 'text-[#8A8784]'}`}>
+                                {order.status === 'CANCELLED' ? 'Cancelled' : order.paymentStatus === 'PAID' ? 'Payment Verified' : order.paymentStatus === 'FAILED' ? 'Payment Declined' : 'Pending Approval'}
                               </span>
                             </div>
                           </div>
                         ) : (
-                          <span className={`inline-block px-2 py-0.5 text-[8px] font-sans uppercase tracking-widest rounded-sm ${order.paymentStatus === 'PAID' ? 'bg-[#F0FFF4] text-[#22543D] border border-[#C6F6D5]' : order.paymentStatus === 'FAILED' ? 'bg-[#FFF5F5] text-[#CC0000] border border-[#FFCCCC]' : 'bg-[#FFFBEB] text-[#D4AF37] border border-[#FDE68A]'}`}>
-                            {order.paymentMethod === 'BANK_TRANSFER' && order.paymentStatus === 'PENDING' ? 'Awaiting Receipt' : getDisplayPaymentStatus(order.paymentStatus)}
+                          <span className={`inline-block px-2 py-0.5 text-[8px] font-sans uppercase tracking-widest rounded-sm ${order.status === 'CANCELLED' ? 'bg-[#F5F5F5] text-[#8A8784] border border-[#EAE5DF]' : order.paymentStatus === 'PAID' ? 'bg-[#F0FFF4] text-[#22543D] border border-[#C6F6D5]' : order.paymentStatus === 'FAILED' ? 'bg-[#FFF5F5] text-[#CC0000] border border-[#FFCCCC]' : 'bg-[#FFFBEB] text-[#D4AF37] border border-[#FDE68A]'}`}>
+                            {order.status === 'CANCELLED' ? 'Cancelled' : (order.paymentMethod === 'BANK_TRANSFER' && order.paymentStatus === 'PENDING' ? 'Awaiting Receipt' : getDisplayPaymentStatus(order.paymentStatus))}
                           </span>
                         )}
                       </div>

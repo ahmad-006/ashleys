@@ -7,6 +7,7 @@ import { useSession } from 'next-auth/react';
 import LogoutButton from '@/components/auth/LogoutButton';
 import { useCartStore } from '@/store/useCartStore';
 import { getProductsByCategory } from '@/app/actions/catalog';
+import SearchPalette from './SearchPalette';
 
 export default function Header({ categories = [], totalProductsCount = 0, featuredProducts = [] }) {
   const router = useRouter();
@@ -52,6 +53,14 @@ export default function Header({ categories = [], totalProductsCount = 0, featur
   const cartItems = useCartStore((state) => state.items);
   const toggleCart = useCartStore((state) => state.toggleCart);
   const [mounted, setMounted] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  // Global event listener for search
+  useEffect(() => {
+    const handleOpenSearch = () => setIsSearchOpen(true);
+    document.addEventListener('open-search', handleOpenSearch);
+    return () => document.removeEventListener('open-search', handleOpenSearch);
+  }, []);
 
   // Lock body scroll when mobile menu is open, and handle hydration
   useEffect(() => {
@@ -84,7 +93,7 @@ export default function Header({ categories = [], totalProductsCount = 0, featur
         </div>
       </div>
 
-      <header className="w-full flex flex-col border-b border-[#EAE5DF] relative z-[100] bg-[#FDFBF7]">
+      <header className="w-full flex flex-col border-b border-[#EAE5DF] sticky top-0 z-[100] bg-[#FDFBF7]">
         {/* Announcement Bar */}
         <div className="bg-[#E6DCCF] text-[#3A3532] text-[10px] md:text-xs py-2.5 px-4 text-center font-sans tracking-[0.15em] uppercase">
         Complimentary Shipping on Orders Over Rs. 8,000
@@ -261,7 +270,13 @@ export default function Header({ categories = [], totalProductsCount = 0, featur
         {/* Right: Icons */}
         <div className="flex-1 flex justify-end space-x-5 md:space-x-8">
           {/* Search Icon */}
-          <button className="text-[#1A1A1A] hover:text-gray-500 transition-colors">
+          <button 
+            onClick={() => {
+              // We dispatch custom event so it works perfectly if triggered outside Header too
+              document.dispatchEvent(new CustomEvent('open-search'));
+            }}
+            className="text-[#1A1A1A] hover:text-gray-500 transition-colors"
+          >
             <svg className="w-5 h-5 md:w-5 md:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           </button>
           
@@ -407,6 +422,7 @@ export default function Header({ categories = [], totalProductsCount = 0, featur
       </div>
 
     </header>
+      <SearchPalette isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
     </>
   );
 }

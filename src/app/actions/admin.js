@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { auth } from "@/auth";
-import { revalidatePath } from "next/cache";
+import { revalidateTag, revalidatePath } from "next/cache";
 
 export async function addProduct(formData) {
   try {
@@ -118,9 +118,9 @@ export async function addProduct(formData) {
       }
     });
 
-    revalidatePath("/admin/products");
-    revalidatePath("/");
-    revalidatePath("/products");
+    revalidateTag('products', 'max');
+    revalidateTag('homepage', 'max');
+    revalidateTag('catalog', 'max');
     
     return { success: true };
   } catch (error) {
@@ -261,9 +261,9 @@ export async function updateProduct(id, formData) {
       data: dataToUpdate
     });
 
-    revalidatePath("/admin/products");
-    revalidatePath("/");
-    revalidatePath(`/products`);
+    revalidateTag('products', 'max');
+    revalidateTag('homepage', 'max');
+    revalidateTag('catalog', 'max');
     
     return { success: true };
   } catch (error) {
@@ -298,9 +298,9 @@ export async function deleteProduct(id) {
       prisma.product.delete({ where: { id } })
     ]);
 
-    revalidatePath("/admin/products");
-    revalidatePath("/");
-    revalidatePath("/products");
+    revalidateTag('products', 'max');
+    revalidateTag('homepage', 'max');
+    revalidateTag('catalog', 'max');
     return { success: true };
   } catch (error) {
     console.error("Error deleting product:", error);
@@ -326,8 +326,9 @@ export async function createCategory(formData) {
       data: { name, slug, imageUrl }
     });
 
-    revalidatePath("/admin/categories");
-    revalidatePath("/admin/products");
+    revalidateTag('categories', 'max');
+    revalidateTag('homepage', 'max');
+    revalidateTag('catalog', 'max');
     return { success: true };
   } catch (error) {
     console.error("Error creating category:", error);
@@ -354,8 +355,9 @@ export async function updateCategory(id, formData) {
       data: { name, slug, imageUrl }
     });
 
-    revalidatePath("/admin/categories");
-    revalidatePath("/admin/products");
+    revalidateTag('categories', 'max');
+    revalidateTag('homepage', 'max');
+    revalidateTag('catalog', 'max');
     return { success: true };
   } catch (error) {
     console.error("Error updating category:", error);
@@ -385,8 +387,9 @@ export async function deleteCategory(id) {
       where: { id }
     });
 
-    revalidatePath("/admin/categories");
-    revalidatePath("/admin/products");
+    revalidateTag('categories', 'max');
+    revalidateTag('homepage', 'max');
+    revalidateTag('catalog', 'max');
     return { success: true };
   } catch (error) {
     console.error("Error deleting category:", error);
@@ -404,13 +407,47 @@ export async function updateOrderStatus(orderId, newStatus) {
 
     if (!orderId || !newStatus) return { error: "Missing required fields" };
 
-    const updatedOrder = await prisma.order.update({
+    const existingOrder = await prisma.order.findUnique({
       where: { id: orderId },
-      data: { status: newStatus },
-      include: {
-        user: true
-      }
+      include: { orderItems: true }
     });
+
+    if (!existingOrder) return { error: "Order not found" };
+
+    const isCancelling = newStatus === 'CANCELLED' && existingOrder.status !== 'CANCELLED';
+    const isUncancelling = newStatus !== 'CANCELLED' && existingOrder.status === 'CANCELLED';
+
+    const updatedOrder = await prisma.$transaction(async (tx) => {
+      // Failsafe: Restore or Re-lock inventory
+      if (isCancelling || isUncancelling) {
+        for (const item of existingOrder.orderItems) {
+          const adjustment = isCancelling 
+            ? { increment: item.quantity } 
+            : { decrement: item.quantity };
+
+          if (item.variantId) {
+            await tx.productVariant.update({ where: { id: item.variantId }, data: { inventoryCount: adjustment }});
+          } else {
+            await tx.product.update({ where: { id: item.productId }, data: { inventoryCount: adjustment }});
+          }
+        }
+      }
+
+      return await tx.order.update({
+        where: { id: orderId },
+        data: { status: newStatus },
+        include: { user: true }
+      });
+    });
+
+    // Purge cache if inventory was changed
+    if (isCancelling || isUncancelling) {
+      revalidateTag('catalog', 'max');
+      revalidateTag('products', 'max');
+    }
+
+    revalidatePath('/admin/orders');
+    revalidatePath('/account');
 
     // Send Status Update Email
     if (updatedOrder.user?.email) {
@@ -424,13 +461,13 @@ export async function updateOrderStatus(orderId, newStatus) {
       }).catch(err => console.error("Failed to send status update email:", err));
     }
 
-    revalidatePath("/admin/orders");
     return { success: true };
   } catch (error) {
     console.error("Error updating order status:", error);
     return { error: "Failed to update order status." };
   }
 }
+
 // STOREFRONT SETTINGS (Banners & Sections)
 export async function seedHomepageSections() {
   try {
@@ -484,8 +521,10 @@ export async function manageBanner(formData, bannerId = null) {
       });
     }
     
-    revalidatePath("/");
-    revalidatePath("/admin/storefront");
+    revalidateTag('homepage', 'max');
+    revalidateTag('banners', 'max');
+    revalidateTag('categories', 'max');
+    revalidateTag('products', 'max');
     return { success: true };
   } catch (error) {
     console.error("Error managing banner:", error);
@@ -501,8 +540,10 @@ export async function deleteBanner(id) {
     if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
 
     await prisma.banner.delete({ where: { id } });
-    revalidatePath("/");
-    revalidatePath("/admin/storefront");
+    revalidateTag('homepage', 'max');
+    revalidateTag('banners', 'max');
+    revalidateTag('categories', 'max');
+    revalidateTag('products', 'max');
     return { success: true };
   } catch (error) {
     return { error: "Failed to delete banner." };
@@ -523,8 +564,10 @@ export async function reorderBanners(orderedIds) {
       });
     }
 
-    revalidatePath("/");
-    revalidatePath("/admin/storefront");
+    revalidateTag('homepage', 'max');
+    revalidateTag('banners', 'max');
+    revalidateTag('categories', 'max');
+    revalidateTag('products', 'max');
     return { success: true };
   } catch (error) {
     return { error: "Failed to reorder banners." };
@@ -543,8 +586,10 @@ export async function updateSectionConfig(sectionId, config) {
       data: { config }
     });
 
-    revalidatePath("/");
-    revalidatePath("/admin/storefront");
+    revalidateTag('homepage', 'max');
+    revalidateTag('banners', 'max');
+    revalidateTag('categories', 'max');
+    revalidateTag('products', 'max');
     return { success: true };
   } catch (error) {
     return { error: "Failed to update config." };
@@ -568,8 +613,10 @@ export async function updateHomepageLayout(sections) {
       )
     );
 
-    revalidatePath("/");
-    revalidatePath("/admin/storefront");
+    revalidateTag('homepage', 'max');
+    revalidateTag('banners', 'max');
+    revalidateTag('categories', 'max');
+    revalidateTag('products', 'max');
     return { success: true };
   } catch (error) {
     console.error(error);
@@ -595,8 +642,10 @@ export async function addCategorySection(categoryId) {
       }
     });
 
-    revalidatePath("/");
-    revalidatePath("/admin/storefront");
+    revalidateTag('homepage', 'max');
+    revalidateTag('banners', 'max');
+    revalidateTag('categories', 'max');
+    revalidateTag('products', 'max');
     return { success: true };
   } catch (error) {
     return { error: "Failed to add category row." };
@@ -611,8 +660,10 @@ export async function deleteSection(sectionId) {
     if (!dbUser || dbUser.role !== "ADMIN") return { error: "Unauthorized" };
 
     await prisma.homepageSection.delete({ where: { id: sectionId }});
-    revalidatePath("/");
-    revalidatePath("/admin/storefront");
+    revalidateTag('homepage', 'max');
+    revalidateTag('banners', 'max');
+    revalidateTag('categories', 'max');
+    revalidateTag('products', 'max');
     return { success: true };
   } catch (error) {
     return { error: "Failed to delete section." };

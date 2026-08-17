@@ -538,7 +538,7 @@ export default function AccountDashboard({ user, pendingOrders, pastOrders }) {
                           </div>
                           <div className="text-right">
                             <p className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] mb-1">Status</p>
-                            <p className="font-sans text-xs font-medium text-[#1A1A1A] uppercase tracking-widest">{order.status}</p>
+                            <p className={`font-sans text-xs font-medium uppercase tracking-widest ${order.status === 'CANCELLED' ? 'text-[#CC0000]' : 'text-[#1A1A1A]'}`}>{order.status}</p>
                           </div>
                         </div>
                         

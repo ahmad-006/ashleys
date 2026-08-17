@@ -1,10 +1,8 @@
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Playfair_Display } from "next/font/google";
 import AdminNav from "./components/AdminNav";
-
-import { prisma } from "@/lib/db";
+import ProtectedAdmin from "./components/ProtectedAdmin";
+import { Suspense } from "react";
 
 const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic', 'normal'] });
 
@@ -13,22 +11,7 @@ export const metadata = {
   description: "Ashley's Administrative Control Panel",
 };
 
-export default async function AdminLayout({ children }) {
-  const session = await auth();
-  
-  if (!session?.user?.email) {
-    redirect("/"); // Redirect non-admins to homepage
-  }
-
-  const dbUser = await prisma.user.findUnique({
-    where: { email: session.user.email },
-    select: { role: true }
-  });
-
-  if (!dbUser || dbUser.role !== "ADMIN") {
-    redirect("/");
-  }
-
+export default function AdminLayout({ children }) {
   return (
     <div className="min-h-screen bg-[#FDFBF7] flex flex-col md:flex-row">
       {/* Admin Sidebar / Top Nav on Mobile */}
@@ -53,7 +36,11 @@ export default async function AdminLayout({ children }) {
 
       {/* Admin Content */}
       <main className="flex-1 p-4 md:p-12 overflow-y-auto custom-scrollbar md:h-screen">
-        {children}
+        <Suspense fallback={null}>
+          <ProtectedAdmin>
+            {children}
+          </ProtectedAdmin>
+        </Suspense>
       </main>
     </div>
   );
