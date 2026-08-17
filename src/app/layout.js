@@ -13,27 +13,7 @@ export const metadata = {
   },
 };
 
-import { unstable_cache } from 'next/cache';
-
-const getLayoutData = unstable_cache(
-  async () => {
-    const [categories, totalProductsCount, featuredProducts] = await Promise.all([
-      prisma.category.findMany({ 
-        take: 8,
-        orderBy: { name: 'asc' }
-      }),
-      prisma.product.count(),
-      prisma.product.findMany({
-        take: 3,
-        orderBy: { createdAt: 'desc' },
-        where: { inventoryCount: { gt: 0 } }
-      })
-    ]);
-    return { categories, totalProductsCount, featuredProducts };
-  },
-  ['layout-data'],
-  { revalidate: 3600, tags: ['categories', 'products'] }
-);
+import { getLayoutData } from '@/lib/data/layout';
 
 export default async function RootLayout({ children }) {
   const { categories, totalProductsCount, featuredProducts } = await getLayoutData();

@@ -4,36 +4,24 @@ import ProductClient from '@/components/products/ProductClient';
 import { auth } from '@/auth';
 import { connection } from 'next/server';
 
-import { cacheLife, cacheTag } from 'next/cache';
+import { getProductData } from '@/lib/data/product';
 
-async function getProductData(slug) {
-  "use cache";
-  cacheLife('hours');
-  cacheTag(`product-${slug}`);
-  
-  return await prisma.product.findUnique({
-    where: { slug },
-    include: {
-      category: true,
-      variants: true,
-      reviews: {
-        include: { user: true },
-        orderBy: { createdAt: 'desc' }
-      }
-    }
-  });
-}
-
-export default async function ProductPage({ params }) {
+export async function generateMetadata({ params }) {
   const { slug } = await params;
   const product = await getProductData(slug);
+  
+  if (!product) return { title: "Not Found" };
+  
+  return {
+    title: `${product.name} | Ashley's`,
+    description: product.description,
+  };
+}
 
-  if (!product) {
-    notFound();
-  }
+import { Suspense } from 'react';
 
-  // Determine wishlist and review status dynamically without busting the product data cache
-  await connection(); // Opt into dynamic rendering to prevent prerender crash in Next.js 15
+async function PersonalizedProductLoader({ product }) {
+  await connection(); // Opt into dynamic rendering safely
   const session = await auth();
   let isWishlisted = false;
   let existingReview = null;
@@ -57,9 +45,22 @@ export default async function ProductPage({ params }) {
     existingReview = review;
   }
 
+  return <ProductClient product={{ ...product, isWishlisted, existingReview }} />;
+}
+
+export default async function ProductPage({ params }) {
+  const { slug } = await params;
+  const product = await getProductData(slug);
+
+  if (!product) {
+    notFound();
+  }
+
   return (
     <main className="w-full min-h-screen bg-[#FDFBF7] pt-16 lg:pt-20 pb-16">
-      <ProductClient product={{ ...product, isWishlisted, existingReview }} />
+      <Suspense fallback={<ProductClient product={product} />}>
+        <PersonalizedProductLoader product={product} />
+      </Suspense>
     </main>
   );
 }

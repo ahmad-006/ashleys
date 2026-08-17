@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
@@ -9,7 +10,7 @@ export const metadata = {
   description: "Manage your Ashley's account, addresses, and orders.",
 };
 
-export default async function AccountPage() {
+async function AccountFetcher() {
   const session = await auth();
 
   if (!session?.user) {
@@ -41,13 +42,32 @@ export default async function AccountPage() {
     return <ForceLogout />;
   }
 
-  const defaultAddress = user.addresses.find(a => a.isDefault) || user.addresses[0];
   const pendingOrders = user.orders.filter(o => o.status === 'PENDING' || o.status === 'PROCESSING');
   const pastOrders = user.orders.filter(o => o.status === 'SHIPPED' || o.status === 'DELIVERED' || o.status === 'CANCELLED');
 
   return (
+    <AccountDashboard user={user} pendingOrders={pendingOrders} pastOrders={pastOrders} />
+  );
+}
+
+function AccountSkeleton() {
+  return (
+    <div className="w-full max-w-6xl mx-auto flex flex-col gap-8 animate-pulse">
+      <div className="h-10 bg-gray-200/50 rounded w-1/4 mb-4"></div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-1 h-64 bg-gray-200/50 rounded-sm"></div>
+        <div className="lg:col-span-2 h-96 bg-gray-200/50 rounded-sm"></div>
+      </div>
+    </div>
+  );
+}
+
+export default function AccountPage() {
+  return (
     <main className="min-h-screen bg-[#FDFBF7] py-20 px-4">
-      <AccountDashboard user={user} pendingOrders={pendingOrders} pastOrders={pastOrders} />
+      <Suspense fallback={<AccountSkeleton />}>
+        <AccountFetcher />
+      </Suspense>
     </main>
   );
 }

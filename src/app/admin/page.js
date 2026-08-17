@@ -1,46 +1,31 @@
-import { prisma } from "@/lib/db";
-import { Playfair_Display } from "next/font/google";
+import { Suspense } from "react";
+import DashboardStats from "./DashboardStats";
 import Link from "next/link";
+import { Playfair_Display } from "next/font/google";
 
 const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic', 'normal'] });
 
-export default async function AdminOverview() {
-  const [totalOrders, totalRevenue, totalProducts, pendingOrders] = await Promise.all([
-    prisma.order.count(),
-    prisma.order.aggregate({
-      _sum: { totalAmount: true }
-    }),
-    prisma.product.count(),
-    prisma.order.count({ where: { status: 'PENDING' } })
-  ]);
+function StatsSkeleton() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12 animate-pulse">
+      {[1, 2, 3, 4].map((i) => (
+        <div key={i} className="bg-white p-6 border border-[#EAE5DF] rounded-sm shadow-sm h-32">
+          <div className="w-1/2 h-4 bg-gray-200 rounded mb-4"></div>
+          <div className="w-3/4 h-8 bg-gray-100 rounded"></div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
-  const revenue = totalRevenue._sum.totalAmount || 0;
-
+export default function AdminOverview() {
   return (
     <div className="max-w-5xl mx-auto animate-in fade-in duration-500">
       <h1 className={`font-serif text-4xl text-[#1A1A1A] mb-8 ${playfair.className}`}>Dashboard Overview</h1>
       
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-        <div className="bg-white p-6 border border-[#EAE5DF] rounded-sm shadow-sm">
-          <span className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] block mb-2">Total Revenue</span>
-          <span className="font-serif text-3xl text-[#1A1A1A]">Rs. {revenue.toLocaleString()}</span>
-        </div>
-        
-        <div className="bg-white p-6 border border-[#EAE5DF] rounded-sm shadow-sm">
-          <span className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] block mb-2">Total Orders</span>
-          <span className="font-serif text-3xl text-[#1A1A1A]">{totalOrders}</span>
-        </div>
-
-        <div className="bg-[#1A1A1A] text-white p-6 rounded-sm shadow-md">
-          <span className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] block mb-2">Pending Orders</span>
-          <span className="font-serif text-3xl">{pendingOrders}</span>
-        </div>
-
-        <div className="bg-white p-6 border border-[#EAE5DF] rounded-sm shadow-sm">
-          <span className="font-sans text-[10px] uppercase tracking-widest text-[#8A8784] block mb-2">Total Products</span>
-          <span className="font-serif text-3xl text-[#1A1A1A]">{totalProducts}</span>
-        </div>
-      </div>
+      <Suspense fallback={<StatsSkeleton />}>
+        <DashboardStats />
+      </Suspense>
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="bg-white border border-[#EAE5DF] rounded-sm p-8 flex flex-col justify-center items-center text-center shadow-sm">

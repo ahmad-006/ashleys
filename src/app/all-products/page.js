@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { prisma } from "@/lib/db";
 import ShopGrid from "@/components/products/ShopGrid";
 import { auth } from "@/auth";
@@ -7,48 +8,9 @@ export const metadata = {
   description: "Explore the entire master catalog of Ashley's exclusive products.",
 };
 
-import { unstable_cache } from 'next/cache';
+import { getFiltersData, getCatalogData } from '@/lib/data/catalog';
 
-const getFiltersData = unstable_cache(
-  async () => {
-    const [categories, uniqueBrandsRaw] = await Promise.all([
-      prisma.category.findMany({ orderBy: { name: 'asc' } }),
-      prisma.product.findMany({
-        select: { brand: true },
-        distinct: ['brand'],
-        where: { brand: { not: null } }
-      })
-    ]);
-    
-    const brands = uniqueBrandsRaw.map(b => b.brand).filter(Boolean).sort();
-    return { categories, brands };
-  },
-  ['filters-data'],
-  { revalidate: 3600, tags: ['categories', 'brands'] }
-);
-
-// We won't use unstable_cache for getCatalogData because it has dynamic Where clauses
-// which are hard to stringify cleanly in cache keys without complex manual hashing.
-// Since this is a product grid, real-time querying is fine.
-async function getCatalogData(where, orderBy, skip, limit) {
-  const [totalProductsCount, productsRaw] = await Promise.all([
-    prisma.product.count({ where }),
-    prisma.product.findMany({
-      where,
-      orderBy,
-      skip,
-      take: limit,
-      include: {
-        variants: true,
-        reviews: { select: { rating: true } }
-      }
-    })
-  ]);
-  
-  return { totalProductsCount, productsRaw };
-}
-
-export default async function AllProductsPage({ searchParams }) {
+async function ProductsFetcher({ searchParams }) {
   const session = await auth();
   const params = await searchParams;
   
@@ -134,14 +96,52 @@ export default async function AllProductsPage({ searchParams }) {
   });
 
   return (
+    <ShopGrid 
+      products={products} 
+      categories={categories} 
+      brands={brands}
+      totalPages={totalPages} 
+      currentPage={page} 
+    />
+  );
+}
+
+function ProductsSkeleton() {
+  return (
+    <div className="w-full max-w-[1400px] mx-auto px-4 py-12 animate-pulse flex gap-8">
+      {/* Sidebar Skeleton */}
+      <div className="hidden lg:flex flex-col w-64 gap-6">
+        <div className="h-6 w-32 bg-gray-200/60 rounded"></div>
+        <div className="h-40 bg-gray-200/40 rounded-sm"></div>
+        <div className="h-40 bg-gray-200/40 rounded-sm"></div>
+      </div>
+      
+      {/* Grid Skeleton */}
+      <div className="flex-1 flex flex-col gap-8">
+        <div className="flex justify-between items-center">
+          <div className="h-8 w-48 bg-gray-200/60 rounded"></div>
+          <div className="h-10 w-32 bg-gray-200/40 rounded-sm"></div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="flex flex-col gap-3">
+              <div className="aspect-[3/4] bg-gray-200/50 rounded-sm"></div>
+              <div className="h-5 bg-gray-200/60 w-3/4 rounded mt-2"></div>
+              <div className="h-4 bg-gray-200/40 w-1/3 rounded"></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AllProductsPage({ searchParams }) {
+  return (
     <main className="min-h-screen bg-[#FDFBF7]">
-      <ShopGrid 
-        products={products} 
-        categories={categories} 
-        brands={brands}
-        totalPages={totalPages} 
-        currentPage={page} 
-      />
+      <Suspense fallback={<ProductsSkeleton />}>
+        <ProductsFetcher searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }

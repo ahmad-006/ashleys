@@ -1,17 +1,22 @@
-import { prisma } from "@/lib/db";
 import { Playfair_Display } from "next/font/google";
-import AdminProductClient from "./AdminProductClient";
+import { Suspense } from "react";
+import ProductsFetcher from "./ProductsFetcher";
 
 const playfair = Playfair_Display({ subsets: ['latin'], style: ['italic', 'normal'] });
 
-export default async function AdminProductsPage() {
-  const products = await prisma.product.findMany({
-    include: { category: true, variants: true },
-    orderBy: { createdAt: 'desc' }
-  });
+function ProductsSkeleton() {
+  return (
+    <div className="space-y-4 animate-pulse mt-4">
+      <div className="flex justify-between items-center mb-6">
+        <div className="h-10 bg-[#F4F1ED] rounded w-64"></div>
+        <div className="h-10 bg-[#F4F1ED] rounded w-32"></div>
+      </div>
+      <div className="h-[500px] bg-white border border-[#EAE5DF] rounded-sm w-full"></div>
+    </div>
+  );
+}
 
-  const categories = await prisma.category.findMany();
-
+export default function AdminProductsPage() {
   return (
     <div className="max-w-5xl mx-auto animate-in fade-in duration-500">
       <div className="flex justify-between items-end mb-8">
@@ -21,7 +26,9 @@ export default async function AdminProductsPage() {
         </div>
       </div>
 
-      <AdminProductClient products={products} categories={categories} />
+      <Suspense fallback={<ProductsSkeleton />}>
+        <ProductsFetcher />
+      </Suspense>
     </div>
   );
 }

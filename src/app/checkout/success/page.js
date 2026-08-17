@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from 'next/link';
 import { Playfair_Display } from 'next/font/google';
 import { prisma } from '@/lib/db';
@@ -12,7 +13,7 @@ export const metadata = {
   description: "Thank you for your order.",
 };
 
-export default async function OrderSuccessPage({ searchParams }) {
+async function SuccessFetcher({ searchParams }) {
   const session = await auth();
   const params = await searchParams;
   const orderId = params?.orderId;
@@ -44,7 +45,7 @@ export default async function OrderSuccessPage({ searchParams }) {
   }
 
   return (
-    <main className="w-full min-h-[calc(100vh-100px)] bg-[#FDFBF7] py-10 px-4 sm:px-6 md:px-12 flex flex-col items-center justify-start">
+    <>
       <div className={`w-full max-w-6xl grid grid-cols-1 ${order.paymentMethod === 'BANK_TRANSFER' ? 'lg:grid-cols-12 gap-8' : 'max-w-3xl'}`}>
         
         {/* Left Column: Order Confirmation */}
@@ -122,7 +123,31 @@ export default async function OrderSuccessPage({ searchParams }) {
           Continue Shopping
         </Link>
       </div>
-      
+    </>
+  );
+}
+
+function SuccessSkeleton() {
+  return (
+    <div className="w-full max-w-3xl animate-pulse">
+      <div className="bg-white border border-[#EAE5DF] p-8 md:p-12 rounded-sm h-[500px] flex flex-col gap-6">
+        <div className="w-16 h-16 bg-gray-200/60 rounded-full mb-2"></div>
+        <div className="h-4 w-32 bg-gray-200/60 rounded"></div>
+        <div className="h-10 w-64 bg-gray-200/60 rounded mb-4"></div>
+        <div className="h-4 w-full bg-gray-200/40 rounded"></div>
+        <div className="h-4 w-3/4 bg-gray-200/40 rounded"></div>
+        <div className="bg-[#FDFBF7] p-5 border border-[#EAE5DF] h-40 rounded-sm mt-4"></div>
+      </div>
+    </div>
+  );
+}
+
+export default function OrderSuccessPage({ searchParams }) {
+  return (
+    <main className="w-full min-h-[calc(100vh-100px)] bg-[#FDFBF7] py-10 px-4 sm:px-6 md:px-12 flex flex-col items-center justify-start">
+      <Suspense fallback={<SuccessSkeleton />}>
+        <SuccessFetcher searchParams={searchParams} />
+      </Suspense>
     </main>
   );
 }

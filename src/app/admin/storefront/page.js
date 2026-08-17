@@ -1,44 +1,20 @@
-import { prisma } from "@/lib/db";
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
-import StorefrontClient from "./StorefrontClient";
-import { seedHomepageSections } from "@/app/actions/admin";
+import { Suspense } from "react";
+import StorefrontFetcher from "./StorefrontFetcher";
 
 export const metadata = {
   title: "Storefront Settings | Ashley's Admin",
 };
 
-export default async function AdminStorefrontPage() {
-  const session = await auth();
-  if (!session?.user?.email) redirect("/login");
+function StorefrontSkeleton() {
+  return (
+    <div className="space-y-8 animate-pulse mt-8">
+      <div className="h-48 bg-white border border-[#EAE5DF] rounded-sm w-full"></div>
+      <div className="h-[400px] bg-white border border-[#EAE5DF] rounded-sm w-full"></div>
+    </div>
+  );
+}
 
-  const dbUser = await prisma.user.findUnique({
-    where: { email: session.user.email },
-    select: { role: true }
-  });
-
-  if (!dbUser || dbUser.role !== "ADMIN") redirect("/");
-
-  // Ensure sections exist
-  await seedHomepageSections();
-
-  const [banners, sections, categories] = await Promise.all([
-    prisma.banner.findMany({
-      orderBy: { order: 'asc' }
-    }),
-    prisma.homepageSection.findMany({
-      orderBy: { order: 'asc' },
-      include: {
-        category: {
-          select: { name: true }
-        }
-      }
-    }),
-    prisma.category.findMany({
-      orderBy: { name: 'asc' }
-    })
-  ]);
-
+export default function AdminStorefrontPage() {
   return (
     <div className="p-4 md:p-8">
       <div className="mb-8">
@@ -46,11 +22,9 @@ export default async function AdminStorefrontPage() {
         <p className="font-sans text-sm text-[#8A8784]">Manage your homepage layout, dynamic banners, and featured collections.</p>
       </div>
       
-      <StorefrontClient 
-        initialBanners={banners} 
-        initialSections={sections} 
-        categories={categories}
-      />
+      <Suspense fallback={<StorefrontSkeleton />}>
+        <StorefrontFetcher />
+      </Suspense>
     </div>
   );
 }
