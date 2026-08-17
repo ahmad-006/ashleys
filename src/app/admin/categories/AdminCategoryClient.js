@@ -152,10 +152,10 @@ export default function AdminCategoryClient({ categories }) {
             <div className="flex gap-4">
               <button 
                 type="submit" 
-                disabled={loading}
+                disabled={isPending}
                 className="flex-1 h-12 bg-[#1A1A1A] text-white font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors rounded-sm disabled:opacity-50"
               >
-                {loading ? "Saving..." : (editingCategory ? "Update Category" : "Save Category")}
+                {isPending ? "Saving..." : (editingCategory ? "Update Category" : "Save Category")}
               </button>
               {editingCategory && (
                 <button 

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState, useEffect, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import WishlistToggleButton from './WishlistToggleButton';
@@ -326,17 +327,9 @@ export default function ShopGrid({
                 <div className="aspect-[4/5] bg-[#F4F0E8] relative overflow-hidden group-hover/product:opacity-95 transition-opacity mb-5">
                   {product.imageUrl ? (
                     <>
-                      <img 
-                        src={product.imageUrl} 
-                        alt={product.name} 
-                        className={`w-full h-full object-cover mix-blend-multiply transition-all duration-700 group-hover/product:scale-105 ${product.variants && product.variants.some(v => v.imageUrl) ? 'group-hover/product:opacity-0' : ''}`} 
-                      />
+                      <Image src={product.imageUrl} alt={product.name} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className={`object-cover mix-blend-multiply transition-all duration-700 group-hover/product:scale-105 ${product.variants && product.variants.some(v => v.imageUrl) ? "group-hover/product:opacity-0" : ""}`} />
                       {product.variants && product.variants.some(v => v.imageUrl) && (
-                        <img 
-                          src={product.variants.find(v => v.imageUrl).imageUrl} 
-                          alt={`${product.name} Alternate`} 
-                          className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-0 transition-transform duration-700 group-hover/product:opacity-100 group-hover/product:scale-105 z-10" 
-                        />
+                        <Image src={product.variants.find(v => v.imageUrl).imageUrl} alt={`${product.name} Alternate`} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover mix-blend-multiply opacity-0 transition-transform duration-700 group-hover/product:opacity-100 group-hover/product:scale-105 z-10" />
                       )}
                     </>
                   ) : (

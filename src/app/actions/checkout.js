@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/auth";
 import { sendEmail } from "@/lib/mail";
 import { getOrderConfirmationHtml } from "@/lib/emailTemplates";
+import { revalidateTag } from "next/cache";
 
 export async function processCheckout(formData) {
   try {
@@ -69,6 +70,29 @@ export async function processCheckout(formData) {
     // Execute Order creation in a secure Transaction
     const order = await prisma.$transaction(async (tx) => {
       
+      // 0. Atomic Inventory Decrement
+      for (const item of cart.items) {
+        if (item.variantId) {
+          const result = await tx.productVariant.updateMany({
+            where: { 
+              id: item.variantId,
+              inventoryCount: { gte: item.quantity }
+            },
+            data: { inventoryCount: { decrement: item.quantity } }
+          });
+          if (result.count === 0) throw new Error(`Out of stock: ${item.product.name} (Variant)`);
+        } else {
+          const result = await tx.product.updateMany({
+            where: { 
+              id: item.productId,
+              inventoryCount: { gte: item.quantity }
+            },
+            data: { inventoryCount: { decrement: item.quantity } }
+          });
+          if (result.count === 0) throw new Error(`Out of stock: ${item.product.name}`);
+        }
+      }
+
       // 1. Find or Create Shipping Address
       let address = await tx.address.findFirst({
         where: {
@@ -149,6 +173,10 @@ export async function processCheckout(formData) {
       
       return newOrder;
     });
+
+    // Purge cache to reflect updated stock
+    revalidateTag('catalog', 'max');
+    revalidateTag('products', 'max');
 
     // Send Order Confirmation Email asynchronously
     if (user.email) {

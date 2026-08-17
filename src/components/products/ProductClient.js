@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState, useMemo, useEffect, useTransition, useOptimistic } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
@@ -184,15 +185,7 @@ export default function ProductClient({ product }) {
       <div className="w-full lg:w-[55%] flex flex-col gap-4">
         <div className="w-full aspect-square bg-[#F4F0E8] relative overflow-hidden group">
           {viewingImage ? (
-            <img 
-              src={viewingImage} 
-              alt={product.name}
-              onClick={() => {
-                const idx = galleryImages.indexOf(viewingImage);
-                setLightboxData({ images: galleryImages, index: Math.max(0, idx) });
-              }}
-              className="absolute inset-0 w-full h-full object-cover mix-blend-multiply transition-transform duration-700 cursor-zoom-in group-hover:scale-105"
-            />
+            <Image src={viewingImage} alt={product.name} fill sizes="(max-width: 1024px) 100vw, 50vw" onClick={() => { const idx = galleryImages.indexOf(viewingImage); setLightboxData({ images: galleryImages, index: Math.max(0, idx) }); }} className="object-cover mix-blend-multiply transition-transform duration-700 cursor-zoom-in group-hover:scale-105" priority />
           ) : (
             <div className="w-full h-full bg-black/5" />
           )}
@@ -207,7 +200,7 @@ export default function ProductClient({ product }) {
                 onClick={() => setViewingImage(img)}
                 className={`flex-shrink-0 w-20 h-24 relative bg-[#F4F0E8] border transition-all ${viewingImage === img ? 'border-[#1A1A1A] opacity-100' : 'border-transparent opacity-50 hover:opacity-100'}`}
               >
-                <img src={img} alt={`Gallery ${idx}`} className="absolute inset-0 w-full h-full object-cover mix-blend-multiply" />
+                <Image src={img} alt={`Gallery ${idx}`} fill sizes="100px" className="object-cover mix-blend-multiply" />
               </button>
             ))}
           </div>
@@ -500,7 +493,7 @@ export default function ProductClient({ product }) {
                     <div className="flex flex-wrap gap-3 mb-2">
                       {reviewForm.images.map((img, idx) => (
                         <div key={idx} className="relative w-20 h-20 bg-[#F4F0E8] border border-[#EAE5DF] rounded-sm overflow-hidden group/img">
-                          <img src={img} alt={`Upload ${idx}`} className="w-full h-full object-cover mix-blend-multiply" />
+                          <Image src={img} alt={`Upload ${idx}`} fill sizes="100px" className="object-cover mix-blend-multiply" />
                           <button 
                             type="button"
                             onClick={() => setReviewForm(prev => ({ ...prev, images: prev.images.filter((_, i) => i !== idx) }))}
@@ -567,14 +560,7 @@ export default function ProductClient({ product }) {
                     <div className="flex flex-wrap gap-3 mt-3">
                       {review.images.map((img, idx) => (
                         <div key={idx} className="w-20 h-20 md:w-24 md:h-24 bg-[#F4F0E8] border border-[#EAE5DF] rounded-sm overflow-hidden">
-                          <img 
-                            src={img} 
-                            alt={`Review ${idx}`} 
-                            className="w-full h-full object-cover mix-blend-multiply cursor-pointer hover:opacity-80 transition-opacity" 
-                            onClick={() => {
-                               setLightboxData({ images: review.images, index: idx });
-                            }} 
-                          />
+                          <Image src={img} alt={`Review ${idx}`} fill sizes="150px" className="object-cover mix-blend-multiply cursor-pointer hover:opacity-80 transition-opacity" onClick={() => setLightboxData({ images: review.images, index: idx })} />
                         </div>
                       ))}
                     </div>

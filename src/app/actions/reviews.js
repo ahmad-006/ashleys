@@ -50,7 +50,7 @@ export async function submitReview(productId, productSlug, data) {
     }
 
     // Bust the product's cache so the new review and aggregate rating updates immediately
-    revalidateTag(`product-${productSlug}`);
+    revalidateTag(`product-${productSlug}`, 'max');
 
     return { success: true };
   } catch (error) {
@@ -78,7 +78,7 @@ export async function deleteReview(reviewId, productSlug) {
       where: { id: reviewId }
     });
 
-    revalidateTag(`product-${productSlug}`);
+    revalidateTag(`product-${productSlug}`, 'max');
 
     return { success: true };
   } catch (error) {

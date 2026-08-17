@@ -44,6 +44,12 @@ export default function AdminProductClient({ products, categories }) {
   const [variants, setVariants] = useState([]);
 
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, productId: null });
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const filteredProducts = optimisticProducts.filter(product => 
+    product.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    product.id.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const handleEditClick = (product) => {
     setEditingProduct(product);
@@ -112,14 +118,12 @@ export default function AdminProductClient({ products, categories }) {
 
   const handleAddOrUpdateProduct = async (e) => {
     e.preventDefault();
-    setLoading(true);
 
     const formData = new FormData(e.target);
     if (uploadedImageUrl) {
       formData.append("imageUrl", uploadedImageUrl);
     } else if (!editingProduct) {
       toast.error("Please upload a primary product image first.");
-      setLoading(false);
       return;
     }
 
@@ -129,7 +133,6 @@ export default function AdminProductClient({ products, categories }) {
 
     if (selectedCategory === "create-new" && !newCategoryName.trim()) {
       toast.error("Please provide a name for the new category.");
-      setLoading(false);
       return;
     }
     
@@ -204,7 +207,16 @@ export default function AdminProductClient({ products, categories }) {
   return (
     <div ref={formRef}>
       {/* Action Bar */}
-      <div className="mb-6 flex justify-end">
+      <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="w-full md:w-1/3">
+          <input 
+            type="text" 
+            placeholder="Search products by name or ID..." 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full h-12 border border-[#EAE5DF] bg-white px-4 font-sans text-sm focus:outline-none focus:border-[#1A1A1A] rounded-sm"
+          />
+        </div>
         <button 
           onClick={toggleAdding}
           className="bg-[#1A1A1A] text-white px-6 py-3 font-sans text-[10px] uppercase tracking-widest hover:bg-[#3A3532] transition-colors rounded-sm"
@@ -486,7 +498,7 @@ export default function AdminProductClient({ products, categories }) {
               </tr>
             </thead>
             <tbody>
-              {optimisticProducts.map(product => (
+              {filteredProducts.map(product => (
                 <tr key={product.id} className={`border-b border-[#EAE5DF] last:border-0 hover:bg-[#FDFBF7] transition-all ${isPending ? 'opacity-70' : 'opacity-100'}`}>
                   <td className="p-4 w-24">
                     <div className="w-16 h-16 bg-[#F4F0E8] rounded-sm overflow-hidden">
@@ -528,7 +540,7 @@ export default function AdminProductClient({ products, categories }) {
                   </td>
                 </tr>
               ))}
-              {optimisticProducts.length === 0 && (
+              {filteredProducts.length === 0 && (
                 <tr>
                   <td colSpan="5" className="p-12 text-center font-sans text-sm text-[#8A8784]">
                     No products found. Click "Add New Product" to create your first item.
