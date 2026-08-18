@@ -3,6 +3,10 @@ const nextConfig = {
   /* config options here */
   reactCompiler: true,
   cacheComponents: true, // Enables the new cache model and "use cache" directive
+  devIndicators: {
+    buildActivity: false,
+    appIsrStatus: false,
+  },
   experimental: {},
   images: {
     remotePatterns: [
