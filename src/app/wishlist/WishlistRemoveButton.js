@@ -6,7 +6,6 @@ import { toast } from "sonner";
 
 export default function WishlistRemoveButton({ productId, onRemove }) {
   const [isPending, startTransition] = useTransition();
-  const router = useRouter();
 
   const handleRemove = () => {
     if (onRemove) onRemove();

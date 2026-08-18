@@ -1,3 +1,5 @@
+export const instant = false;
+
 import LoginForm from "@/components/auth/LoginForm";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
