@@ -15,7 +15,21 @@ export async function generateMetadata({ params }) {
   
   return {
     title: `${category.name} | Ashley's`,
-    description: `Explore the ${category.name} collection at Ashley's.`
+    description: `Explore the ${category.name} collection at Ashley's.`,
+    openGraph: {
+      title: `${category.name} | Ashley's`,
+      description: `Explore the ${category.name} collection at Ashley's.`,
+      url: `/collections/${category.slug}`,
+      images: [
+        {
+          url: category.imageUrl || '/og-image.jpg',
+          width: 1200,
+          height: 630,
+          alt: category.name,
+        }
+      ],
+      type: 'website',
+    }
   };
 }
 

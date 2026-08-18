@@ -15,6 +15,20 @@ export async function generateMetadata({ params }) {
   return {
     title: `${product.name} | Ashley's`,
     description: product.description,
+    openGraph: {
+      title: `${product.name} | Ashley's`,
+      description: product.description,
+      url: `/product/${slug}`,
+      images: [
+        {
+          url: product.imageUrl || '/og-image.jpg',
+          width: 800,
+          height: 1000,
+          alt: product.name,
+        }
+      ],
+      type: 'website',
+    }
   };
 }
 
@@ -56,8 +70,26 @@ export default async function ProductPage({ params }) {
     notFound();
   }
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: product.imageUrl,
+    description: product.description,
+    offers: {
+      '@type': 'Offer',
+      price: product.price,
+      priceCurrency: 'PKR',
+      availability: product.inventoryCount > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    }
+  };
+
   return (
     <main className="w-full min-h-screen bg-[#FDFBF7] pt-16 lg:pt-20 pb-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Suspense fallback={<ProductClient product={product} />}>
         <PersonalizedProductLoader product={product} />
       </Suspense>

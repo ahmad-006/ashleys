@@ -6,8 +6,28 @@ import CartDrawer from '@/components/cart/CartDrawer';
 import CartSync from '@/components/cart/CartSync';
 
 export const metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://ashleys-eosin.vercel.app'),
   title: "Ashley's | Quality Worth Finding",
   description: "Top quality, limited pieces. First come first serve.",
+  openGraph: {
+    title: "Ashley's | Quality Worth Finding",
+    description: "Top quality, limited pieces. First come first serve.",
+    url: '/',
+    siteName: "Ashley's",
+    locale: 'en_PK',
+    type: 'website',
+    images: [
+      {
+        url: '/og-image.jpg',
+        width: 1200,
+        height: 630,
+        alt: "Ashley's - Quality Worth Finding",
+      }
+    ]
+  },
+  twitter: {
+    card: 'summary_large_image',
+  },
   icons: {
     icon: '/favicon.png',
   },
