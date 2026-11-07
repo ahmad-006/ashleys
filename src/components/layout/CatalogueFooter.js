@@ -9,7 +9,7 @@ import Link from "next/link";
  * - Faint 20vw display wordmark watermark at bottom.
  */
 export default function CatalogueFooter() {
-  const currentYear = new Date().getFullYear();
+  const currentYear = 2026;
 
   return (
     <footer className="w-full bg-[#1D2A24] text-[#F7F3EC] relative overflow-hidden pt-16 sm:pt-20 lg:pt-24 border-t border-[#26362E]">

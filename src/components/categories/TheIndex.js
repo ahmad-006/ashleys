@@ -92,7 +92,7 @@ export default function TheIndex({ categories = [] }) {
           <div className="lg:col-span-6 flex flex-col">
             <Link
               href={`/collections/${mainCategory.slug}`}
-              className="group relative w-full aspect-[4/5] sm:aspect-[4/5] lg:aspect-[4/4.8] bg-[#EFE9DE] border border-[#DDD5C5] overflow-hidden flex flex-col justify-end p-6 sm:p-10"
+              className="group relative w-full h-full min-h-[400px] aspect-[4/5] sm:aspect-[4/5] lg:aspect-[4/5.6] bg-[#EFE9DE] border border-[#DDD5C5] overflow-hidden flex flex-col justify-end p-6 sm:p-10"
             >
               {/* Background Image */}
               <Image

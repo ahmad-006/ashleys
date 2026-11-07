@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
+import { connection } from 'next/server';
 import { prisma } from '@/lib/db';
-
 import { getTrendingSearches } from '@/lib/data/catalog';
 
 export async function GET(req) {
+  await connection();
   try {
     const { searchParams } = new URL(req.url);
     const q = searchParams.get('q');

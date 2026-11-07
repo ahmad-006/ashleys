@@ -69,8 +69,8 @@ export default function ShopByBudget() {
               className="group bg-[#EFE9DE] border border-[#DDD5C5] p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:border-[#16130F] hover:shadow-md"
             >
               <div>
-                {/* Visual Thumbnail */}
-                <div className="relative aspect-[16/10] w-full bg-[#F7F3EC] border border-[#DDD5C5]/80 mb-6 overflow-hidden">
+                {/* Visual Thumbnail: 4:3 desktop, 16:10 mobile */}
+                <div className="relative aspect-[16/10] sm:aspect-[4/3] w-full bg-[#F7F3EC] border border-[#DDD5C5]/80 mb-6 overflow-hidden">
                   <Image
                     src={plate.imageUrl}
                     alt={plate.range}
