@@ -110,10 +110,18 @@ export default function CatalogueCard({
     });
   };
 
+  // Fallback to local image if product uses legacy picsum.photos to eliminate I-1 hang
+  const rawImage = product.imageUrl || (product.images && product.images[0]);
   const primaryImage =
-    product.imageUrl || (product.images && product.images[0]) || "/logo.png";
+    rawImage && !rawImage.includes("picsum.photos")
+      ? rawImage
+      : "/logo.png";
+
+  const rawSecImage = product.images && product.images.length > 1 ? product.images[1] : null;
   const secondaryImage =
-    product.images && product.images.length > 1 ? product.images[1] : null;
+    rawSecImage && !rawSecImage.includes("picsum.photos")
+      ? rawSecImage
+      : null;
 
   return (
     <article
