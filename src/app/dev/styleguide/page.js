@@ -1,4 +1,11 @@
 import Link from 'next/link';
+import Button from '@/components/ui/Button';
+import SectionHeader from '@/components/ui/SectionHeader';
+import DoubleRuleFrame from '@/components/ui/DoubleRuleFrame';
+import StockMeter from '@/components/ui/StockMeter';
+import PlateCaption from '@/components/ui/PlateCaption';
+import Badge from '@/components/ui/Badge';
+import CatalogueCard from '@/components/products/CatalogueCard';
 
 export const metadata = {
   title: "Ashley's — Design System & Styleguide",
@@ -20,11 +27,18 @@ export default function StyleguidePage() {
     { name: "Brass-Text (Paper)", token: "--brass-text", hex: "#7F5F33", usage: "Brass numerals on paper (≥4.6:1 WCAG AA)", dark: true },
   ];
 
-  const statusTokens = [
-    { name: "Sale / Discount", fg: "#A8231B", bg: "#F9E6E3", label: "Sale −37%" },
-    { name: "Low Stock Alert", fg: "#7A4F00", bg: "#FBEFD3", label: "Only 3 left" },
-    { name: "Verified / In Stock", fg: "#1F6B4A", bg: "#E1F0E7", label: "In Stock" },
-  ];
+  const sampleProduct = {
+    id: "demo-sku-01",
+    lotNumber: 42,
+    name: "Royal Latha Egyptian Cotton Suit Fabric",
+    slug: "royal-latha-egyptian-cotton",
+    brand: "Heritage Weaves",
+    price: 18500,
+    compareAtPrice: 24000,
+    inventoryCount: 4,
+    isFeatured: true,
+    imageUrl: "/logo.png",
+  };
 
   return (
     <div className="w-full min-h-screen bg-[#F7F3EC] text-[#16130F] py-16 px-6 sm:px-12 lg:px-20 font-sans">
@@ -35,17 +49,13 @@ export default function StyleguidePage() {
           <span className="text-xs uppercase tracking-[0.2em] font-medium text-[#7F5F33] block mb-2">Internal Specification</span>
           <h1 className="font-serif text-5xl md:text-6xl text-[#16130F] font-normal tracking-tight">The Catalogue — Styleguide</h1>
           <p className="text-[#4F4A42] text-sm md:text-base mt-3 max-w-2xl font-light">
-            Design tokens, typography hierarchy, and geometric rules for Ashley's collector auction-house aesthetic.
+            Design tokens, typography hierarchy, and component primitives for Ashley's collector auction-house aesthetic.
           </p>
         </div>
 
-        {/* 1. Color Palette Tokens */}
+        {/* 1. Palette & Tokens */}
         <section className="mb-20">
-          <div className="flex items-center gap-4 mb-8">
-            <span className="font-serif italic text-2xl text-[#7F5F33]">I.</span>
-            <div className="h-[1px] bg-[#B08D4F] w-24"></div>
-            <h2 className="font-serif text-3xl text-[#16130F]">Palette & Tokens</h2>
-          </div>
+          <SectionHeader numeral="I." title="Palette & Design Tokens" subcopy="Strict 70% paper · 20% ink · 7% forest · 3% brass ratio." />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {colorTokens.map((item) => (
@@ -64,130 +74,134 @@ export default function StyleguidePage() {
               </div>
             ))}
           </div>
-
-          {/* Status Badges */}
-          <div className="mt-8 pt-8 border-t border-[#DDD5C5] flex flex-wrap items-center gap-6">
-            <span className="text-xs uppercase tracking-widest text-[#675F54]">Status Indicators:</span>
-            {statusTokens.map((st) => (
-              <span 
-                key={st.name} 
-                className="px-3 py-1 text-xs uppercase tracking-wider font-semibold"
-                style={{ backgroundColor: st.bg, color: st.fg }}
-              >
-                {st.label}
-              </span>
-            ))}
-          </div>
         </section>
 
-        {/* 2. Typography Scale */}
+        {/* 2. Button System */}
         <section className="mb-20">
-          <div className="flex items-center gap-4 mb-8">
-            <span className="font-serif italic text-2xl text-[#7F5F33]">II.</span>
-            <div className="h-[1px] bg-[#B08D4F] w-24"></div>
-            <h2 className="font-serif text-3xl text-[#16130F]">Typography Scale</h2>
-          </div>
+          <SectionHeader numeral="II." title="Button Primitive System" subcopy="Spec §6.2: 0px border-radius, 13px/600 uppercase 0.1em tracking. Heights: 52 / 44 / 36." />
 
-          <div className="border border-[#DDD5C5] bg-white p-8 space-y-10">
-            <div className="border-b border-[#DDD5C5] pb-6">
-              <span className="text-xs font-mono text-[#675F54] block mb-2">Hero H1 Display · Cormorant Garamond 76/76</span>
-              <p className="font-serif text-5xl sm:text-6xl md:text-7xl lg:text-[76px] leading-[1.0] text-[#16130F]">
-                Quality worth <em className="italic">finding.</em>
-              </p>
-            </div>
-
-            <div className="border-b border-[#DDD5C5] pb-6">
-              <span className="text-xs font-mono text-[#675F54] block mb-2">H2 Section · Cormorant Garamond 48/52</span>
-              <p className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#16130F]">
-                Plate I — The Autumn Drop No. 07
-              </p>
-            </div>
-
-            <div className="border-b border-[#DDD5C5] pb-6">
-              <span className="text-xs font-mono text-[#675F54] block mb-2">H3 Card & Tile · Cormorant Garamond 30/34</span>
-              <p className="font-serif text-2xl sm:text-3xl text-[#16130F]">
-                Pure Giza Egyptian Cotton Suite
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-b border-[#DDD5C5] pb-6">
-              <div>
-                <span className="text-xs font-mono text-[#675F54] block mb-2">Eyebrow · Inter 12/16 Uppercase 0.14em</span>
-                <p className="text-xs uppercase tracking-[0.14em] font-semibold text-[#16130F]">
-                  Limited Edition Drop · 120 Units Worldwide
-                </p>
-              </div>
-              <div>
-                <span className="text-xs font-mono text-[#675F54] block mb-2">Plate Caption · Inter 13/18 in Ink-3</span>
-                <p className="text-[13px] text-[#675F54] font-normal leading-relaxed">
-                  Plate III — Hand-loomed raw silk with heritage brass hardware, Lahore Atelier.
-                </p>
+          <div className="border border-[#DDD5C5] bg-white p-8 space-y-8">
+            <div>
+              <span className="text-xs font-mono text-[#675F54] block mb-3">Variants (Size: md 44px)</span>
+              <div className="flex flex-wrap items-center gap-4">
+                <Button variant="primary">Primary Button</Button>
+                <Button variant="secondary">Secondary Button</Button>
+                <Button variant="brass">The Drop List (Brass)</Button>
+                <Button variant="light">Light Variant</Button>
+                <Button variant="tertiary">Tertiary Link →</Button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div>
-                <span className="text-xs font-mono text-[#675F54] block mb-2">Lot Number · Tabular Numerals</span>
-                <p className="font-mono text-sm tracking-wider text-[#675F54] tabular-nums font-semibold">
-                  No. 042 / Lot #708
-                </p>
-              </div>
-              <div>
-                <span className="text-xs font-mono text-[#675F54] block mb-2">Price Block · Tabular Numerals</span>
-                <p className="text-base font-semibold text-[#16130F] tabular-nums">
-                  Rs. 18,500 <span className="line-through text-sm font-normal text-[#675F54] ml-2">Rs. 24,000</span>
-                </p>
-              </div>
-              <div>
-                <span className="text-xs font-mono text-[#675F54] block mb-2">Micro Badge · 11px Uppercase</span>
-                <span className="inline-block px-2.5 py-1 text-[11px] uppercase tracking-[0.08em] font-semibold bg-[#16130F] text-[#F7F3EC]">
-                  Low Stock
-                </span>
+            <div className="pt-6 border-t border-[#DDD5C5]">
+              <span className="text-xs font-mono text-[#675F54] block mb-3">Heights Scale (lg: 52px · md: 44px · sm: 36px)</span>
+              <div className="flex flex-wrap items-center gap-4">
+                <Button variant="primary" size="lg">Large (52px Hero)</Button>
+                <Button variant="primary" size="md">Medium (44px Default)</Button>
+                <Button variant="primary" size="sm">Small (36px Secondary)</Button>
+                <Button variant="primary" loading>Loading State</Button>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 3. Signature Devices: Double-Rule Frame */}
+        {/* 3. Badges & Stock Meter */}
         <section className="mb-20">
-          <div className="flex items-center gap-4 mb-8">
-            <span className="font-serif italic text-2xl text-[#7F5F33]">III.</span>
-            <div className="h-[1px] bg-[#B08D4F] w-24"></div>
-            <h2 className="font-serif text-3xl text-[#16130F]">Signature Double-Rule Frame</h2>
-          </div>
+          <SectionHeader numeral="III." title="Badges & Scarcity Meters" subcopy="Spec §5.3 / §6.3: True inventory data, single badge priority, 2px progress tracks." />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="p-8 bg-white border border-[#DDD5C5]">
-              <p className="text-sm text-[#4F4A42] mb-6">
-                The double-rule frame is a hallmark of auction-house catalogues. It features a 1px ink line with an offset 1px brass line spaced 4px apart, creating tactile depth.
-              </p>
-              
-              <div className="relative mx-auto max-w-[280px] aspect-[4/5] bg-[#EFE9DE] p-4 flex flex-col justify-end">
-                {/* Double Rule Outer Container */}
-                <div className="absolute inset-2 border border-[#16130F] pointer-events-none">
-                  <div className="absolute inset-1 border border-[#B08D4F] pointer-events-none"></div>
-                </div>
-                <div className="relative z-10 bg-white/90 p-3">
-                  <span className="text-[11px] font-mono text-[#675F54] block">No. 001</span>
-                  <p className="font-serif text-lg text-[#16130F]">Museum Plate Mockup</p>
-                </div>
+              <h3 className="font-serif text-xl text-[#16130F] mb-4">Badge Hierarchy</h3>
+              <div className="flex flex-wrap items-center gap-3">
+                <Badge type="sold_out" />
+                <Badge type="sale" discountPercent={37} />
+                <Badge type="low" remaining={3} />
+                <Badge type="new" />
               </div>
+              <p className="text-xs text-[#675F54] mt-4 font-light">
+                Priority: Sold out &gt; Sale (−%) &gt; Low stock (≤ 5) &gt; New. Only one badge rendered per card.
+              </p>
             </div>
 
-            {/* The Vault Dark Preview */}
-            <div className="p-8 bg-[#1D2A24] text-[#F7F3EC] border border-[#26362E]">
-              <span className="text-xs uppercase tracking-[0.2em] text-[#B08D4F] font-semibold block mb-2">The Vault Tone</span>
-              <h3 className="font-serif text-3xl text-white mb-4">Deep Forest & Brass</h3>
-              <p className="text-sm text-stone-300 font-light leading-relaxed mb-6">
-                Used strictly for Section IV (The Vault), Section 13 (The Drop List), and Section 14 (Footer) to create an arresting 7% cadence shift across the page.
-              </p>
-              <div className="p-4 border border-[#B08D4F]/40 bg-[#26362E] flex justify-between items-center">
-                <div>
-                  <span className="font-mono text-xs text-[#B08D4F]">No. 088</span>
-                  <p className="font-serif text-lg text-white">Rare Taif Rose Attar</p>
-                </div>
-                <span className="text-sm font-semibold text-[#B08D4F] tabular-nums">Rs. 32,000</span>
+            <div className="p-8 bg-white border border-[#DDD5C5] flex flex-col justify-between">
+              <div>
+                <h3 className="font-serif text-xl text-[#16130F] mb-4">Live Stock Meters</h3>
+                <StockMeter remaining={38} total={120} className="mb-6" />
+                <StockMeter remaining={3} total={15} />
               </div>
+              <p className="text-xs text-[#675F54] mt-4 font-light">
+                Renders a 2px track with ink fill and WCAG accessible aria-valuenow.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Catalogue Card Showcase */}
+        <section className="mb-20">
+          <SectionHeader numeral="IV." title="The Catalogue Card" subcopy="Spec §6.1: Lot number, 4:5 vertical portrait, slide-up quick add, and tabular price." />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <CatalogueCard product={sampleProduct} lotNumber={42} />
+            <CatalogueCard 
+              product={{
+                ...sampleProduct,
+                id: "demo-sku-02",
+                name: "Handmade Peshawari Chappal (Kaptaan Double Sole)",
+                price: 12500,
+                compareAtPrice: null,
+                inventoryCount: 18,
+              }} 
+              lotNumber={43} 
+            />
+            <CatalogueCard 
+              product={{
+                ...sampleProduct,
+                id: "demo-sku-03",
+                name: "Pure Taif Rose & Ambergris Attar (12ml Flacon)",
+                price: 28000,
+                compareAtPrice: 35000,
+                inventoryCount: 2,
+              }} 
+              lotNumber={44} 
+            />
+            <CatalogueCard 
+              product={{
+                ...sampleProduct,
+                id: "demo-sku-04",
+                name: "Kashmir Pashmina Hand-Embroidered Tilla Shawl",
+                price: 45000,
+                compareAtPrice: 55000,
+                inventoryCount: 0,
+              }} 
+              lotNumber={45} 
+            />
+          </div>
+        </section>
+
+        {/* 5. Double-Rule Frame */}
+        <section className="mb-20">
+          <SectionHeader numeral="V." title="Signature Double-Rule Framing" subcopy="1px ink line with an offset 1px brass line spaced 4px apart." />
+
+          <div className="p-10 bg-white border border-[#DDD5C5] flex flex-col md:flex-row items-center gap-12">
+            <div className="w-full max-w-[280px]">
+              <DoubleRuleFrame offset={6}>
+                <div className="aspect-[4/5] bg-[#EFE9DE] p-6 flex flex-col justify-between">
+                  <span className="font-mono text-xs text-[#675F54]">Plate II — Detail</span>
+                  <div>
+                    <h4 className="font-serif text-xl text-[#16130F]">Museum Framing</h4>
+                    <p className="text-xs text-[#4F4A42] mt-1">Framed in tactile ink and brass.</p>
+                  </div>
+                </div>
+              </DoubleRuleFrame>
+              <PlateCaption plate="II" title="Heritage Silk & Cashmere Weave" subline="Atelier Collection 2026" />
+            </div>
+
+            <div className="flex-1 space-y-4 text-sm text-[#4F4A42] font-light leading-relaxed">
+              <p>
+                In high-end auction houses, rare items are documented as <em>plates</em> in an archival catalog. Ashley's adopts this classic framing language to elevate every product photograph from a typical e-commerce thumbnail to a curated find.
+              </p>
+              <p>
+                The double rule is rendered programmatically with CSS hairlines, ensuring responsive scaling without layout shift or blurry assets.
+              </p>
             </div>
           </div>
         </section>

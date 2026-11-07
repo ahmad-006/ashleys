@@ -1,5 +1,6 @@
 import "./globals.css";
 import { Cormorant_Garamond, Inter } from 'next/font/google';
+import { Toaster } from 'sonner';
 import Header from "@/components/layout/Header";
 import ClientProviders from "@/components/providers/ClientProviders";
 import CartDrawer from '@/components/cart/CartDrawer';
@@ -69,6 +70,19 @@ export default async function RootLayout({ children }) {
         <ClientProviders>
           <CartSync />
           <CartDrawer />
+          <Toaster 
+            position="bottom-center" 
+            toastOptions={{ 
+              style: { 
+                background: '#16130F', 
+                color: '#F7F3EC', 
+                border: '1px solid #B08D4F', 
+                borderRadius: '0px', 
+                fontFamily: 'var(--font-sans)', 
+                fontSize: '13px' 
+              } 
+            }} 
+          />
           <Header categories={categories} totalProductsCount={totalProductsCount} featuredProducts={featuredProducts} />
           <main id="main-content" className="flex-1 w-full">{children}</main>
         </ClientProviders>
