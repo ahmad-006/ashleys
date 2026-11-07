@@ -1,15 +1,110 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
 @import "tailwindcss";
 
-.scrollbar-hide::-webkit-scrollbar {
-    display: none;
-}
-.scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+:root {
+  /* Paper & Ink */
+  --paper:       #F7F3EC;   /* page dominant canvas (70%) */
+  --paper-2:     #EFE9DE;   /* alt sections, image backdrops */
+  --paper-3:     #E6DFD0;   /* skeleton shimmer, pressed */
+  --white:       #FFFFFF;   /* cards on paper-2, menus, drawers */
+  --ink:         #16130F;   /* text + primary button (20%) */
+  --ink-2:       #4F4A42;   /* secondary text (≥7:1 on --paper) */
+  --ink-3:       #675F54;   /* tertiary text, lot numbers (≥5:1 on --paper) */
+  --line:        #DDD5C5;   /* hairlines */
+  --line-strong: #BFB59F;
+
+  /* Signature Accents */
+  --forest:      #1D2A24;   /* The Vault / footer / dark bands (7%) */
+  --forest-2:    #26362E;
+  --brass:       #B08D4F;   /* ornaments, rules, numerals ON DARK (3%) */
+  --brass-text:  #7F5F33;   /* brass text on paper (≥4.6:1 WCAG AA) */
+  --brass-soft:  #EADFC8;
+
+  /* Status Colors */
+  --sale:        #A8231B;
+  --sale-bg:     #F9E6E3;
+  --low:         #7A4F00;
+  --low-bg:      #FBEFD3;
+  --ok:          #1F6B4A;
+  --ok-bg:       #E1F0E7;
+  --focus:       #16130F;
+
+  /* Scrims & Overlays */
+  --scrim-hero:   linear-gradient(90deg, rgba(22,19,15,.60) 0%, rgba(22,19,15,.28) 42%, rgba(22,19,15,0) 70%);
+  --scrim-tile:   linear-gradient(to top, rgba(22,19,15,.74) 0%, rgba(22,19,15,0) 58%);
+  --shadow-menu:   0 24px 56px rgba(22,19,15,.14);
+  --shadow-drawer: -16px 0 48px rgba(22,19,15,.16);
+
+  /* Radii & Hairlines - Pure 0px sharp bookbinding corners */
+  --radius-none: 0px;
+  --radius-input: 2px;
+  --radius-pill: 9999px;
+
+  /* Fonts */
+  --font-sans: var(--font-sans), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: var(--font-serif), 'Cormorant Garamond', Georgia, Cambria, "Times New Roman", serif;
 }
 
-/* Custom Elegant Scrollbar */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-white: var(--white);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-forest: var(--forest);
+  --color-forest-2: var(--forest-2);
+  --color-brass: var(--brass);
+  --color-brass-text: var(--brass-text);
+  --color-brass-soft: var(--brass-soft);
+  --color-sale: var(--sale);
+  --color-sale-bg: var(--sale-bg);
+  --color-low: var(--low);
+  --color-low-bg: var(--low-bg);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Double-ring focus visible: 2px ink + 2px paper offset */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Tabular numerals for prices, lot numbers, and drop countdowns */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Double-rule border utility */
+.double-rule-frame {
+  position: relative;
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+  border: 1px solid var(--brass);
+}
+
+/* Scrollbar utilities */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 4px;
 }
@@ -17,30 +112,18 @@
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #EAE5DF;
-  border-radius: 4px;
+  background: var(--line);
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #A39B8E;
+  background: var(--line-strong);
 }
 
-:root {
-  --background: #FDFBF7;
-  --foreground: #1A1A1A;
-  --font-sans: 'Inter', sans-serif;
-  --font-serif: 'Playfair Display', serif;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-serif: var(--font-serif);
-}
-
-/* Enforcing light theme to maintain the premium boutique aesthetic */
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+/* Accessibility: Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
