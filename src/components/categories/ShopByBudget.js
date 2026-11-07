@@ -69,16 +69,52 @@ export default function ShopByBudget() {
               className="group bg-[#EFE9DE] border border-[#DDD5C5] p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:border-[#16130F] hover:shadow-md"
             >
               <div>
-                {/* Visual Thumbnail: 4:3 desktop, 16:10 mobile */}
-                <div className="relative aspect-[16/10] sm:aspect-[4/3] w-full bg-[#F7F3EC] border border-[#DDD5C5]/80 mb-6 overflow-hidden">
-                  <Image
-                    src={plate.imageUrl}
-                    alt={plate.range}
-                    fill
-                    sizes="(min-width: 768px) 33vw, 100vw"
-                    className="object-contain p-6 transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-                  <div className="absolute top-2.5 left-2.5 bg-[#16130F] text-[#F7F3EC] text-[10px] font-mono uppercase tracking-wider px-2 py-0.5">
+                {/* Visual Thumbnail: 4:3 desktop, 16:10 mobile with 3 overlapping collage cards */}
+                <div className="relative aspect-[16/10] sm:aspect-[4/3] w-full bg-[#F7F3EC] border border-[#DDD5C5]/80 mb-6 overflow-hidden flex items-center justify-center p-4">
+                  {/* Subtle Background Halftone or Warm Vignette */}
+                  <div className="absolute inset-0 bg-radial from-transparent to-[#EFE9DE]/50 pointer-events-none" />
+
+                  {/* 3 Overlapping Curated Cutout Cards (≤ 2° subtle rotation) */}
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    {/* Left Thumbnail (offset left, -2° rotation) */}
+                    <div className="absolute w-[44%] aspect-[4/5] bg-white border border-[#DDD5C5] shadow-xs -translate-x-10 sm:-translate-x-12 -rotate-2 group-hover:-translate-x-14 transition-transform duration-500 overflow-hidden z-10">
+                      <Image
+                        src={plate.thumbnails ? plate.thumbnails[0] : plate.imageUrl}
+                        alt={`${plate.range} curation 1`}
+                        fill
+                        sizes="160px"
+                        className="object-contain p-3 opacity-90 group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+
+                    {/* Right Thumbnail (offset right, +2° rotation) */}
+                    <div className="absolute w-[44%] aspect-[4/5] bg-white border border-[#DDD5C5] shadow-xs translate-x-10 sm:translate-x-12 rotate-2 group-hover:translate-x-14 transition-transform duration-500 overflow-hidden z-10">
+                      <Image
+                        src={plate.thumbnails ? plate.thumbnails[2] : plate.imageUrl}
+                        alt={`${plate.range} curation 3`}
+                        fill
+                        sizes="160px"
+                        className="object-contain p-3 opacity-90 group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+
+                    {/* Center Foreground Card */}
+                    <div className="relative w-[48%] aspect-[4/5] bg-white border border-[#B08D4F]/50 shadow-md group-hover:scale-105 transition-transform duration-500 overflow-hidden z-20">
+                      <Image
+                        src={plate.thumbnails ? plate.thumbnails[1] : plate.imageUrl}
+                        alt={`${plate.range} featured piece`}
+                        fill
+                        sizes="200px"
+                        className="object-contain p-4 transition-transform duration-500"
+                      />
+                      <div className="absolute bottom-1 inset-x-1 bg-[#16130F]/90 text-[#F7F3EC] text-[8px] font-mono uppercase tracking-wider text-center py-0.5">
+                        Selected Lot
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Category Tag Top-Left */}
+                  <div className="absolute top-2.5 left-2.5 bg-[#16130F] text-[#F7F3EC] text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 z-30">
                     {plate.tag}
                   </div>
                 </div>

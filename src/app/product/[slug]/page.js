@@ -85,7 +85,7 @@ export default async function ProductPage({ params }) {
   };
 
   return (
-    <main className="w-full min-h-screen bg-[#FDFBF7] pt-16 lg:pt-20 pb-16">
+    <main className="w-full min-h-screen bg-[#F7F3EC] pt-8 lg:pt-12 pb-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

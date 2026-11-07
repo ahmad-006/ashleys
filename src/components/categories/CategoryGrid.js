@@ -1,39 +1,77 @@
 import Link from 'next/link';
+import Image from 'next/image';
 
-export default function CategoryGrid({ title, categories, hideViewAll = false }) {
+export default function CategoryGrid({ title, categories = [], hideViewAll = false }) {
+  const romanNumerals = ["I.", "II.", "III.", "IV.", "V.", "VI.", "VII.", "VIII.", "IX.", "X."];
+
   return (
-    <section className="w-full py-8 md:py-10 bg-transparent border-b border-[#EAE5DF]/50 last:border-0">
-      <div className="max-w-[1400px] mx-auto px-6 md:px-12 flex flex-col items-center text-center">
+    <section className="w-full py-12 md:py-16 bg-[#F7F3EC] border-b border-[#DDD5C5]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 flex flex-col items-center">
         
-        <div className="flex flex-col items-center mb-12 md:mb-16">
-          <span className="font-sans text-[10px] uppercase tracking-[0.3em] text-[#666666] mb-4">Curated Selections</span>
-          <h2 className="font-serif text-4xl md:text-6xl text-[#1A1A1A] italic">{title}</h2>
+        {/* Editorial Heading */}
+        <div className="flex flex-col items-center text-center mb-12 md:mb-16">
+          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#7F5F33] font-semibold mb-2">
+            Archival Index · Departments
+          </span>
+          <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl text-[#16130F] font-normal tracking-tight">
+            {title}
+          </h2>
+          <p className="font-sans text-xs sm:text-sm text-[#4F4A42] font-light max-w-[44ch] mt-2">
+            Master curations indexed by provenance, artisanal guild, and textile grade.
+          </p>
         </div>
         
-        {/* 2x4 Grid on Desktop, 4x2 on Mobile */}
-        <div className="w-full grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
-          {categories.map((cat) => (
-            <Link href={`/all-products?category=${cat.slug}`} key={cat.id} className="w-full aspect-[3/4] bg-[#F4F0E8] relative overflow-hidden flex flex-col group select-none rounded-none">
-              {/* Dynamic Image for Category */}
-              <img src={cat.imageUrl || `https://picsum.photos/seed/${cat.slug}/600/800`} alt={cat.name} className="absolute inset-0 w-full h-full object-cover grayscale opacity-90 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-1000" />
-              
-              {/* Dark Gradient for Text Legibility */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-80 group-hover:opacity-60 transition-opacity duration-500"></div>
-              
-              {/* Text Layer - Bottom Left Aligned */}
-              <div className="absolute inset-0 flex flex-col items-start justify-end p-6 md:p-8">
-                 <h3 className="font-serif text-2xl md:text-3xl text-white mb-2">{cat.name}</h3>
-                 <span className="font-sans text-[10px] text-white/70 uppercase tracking-[0.2em] group-hover:text-white transition-colors">Explore Collection &rarr;</span>
-              </div>
-            </Link>
-          ))}
+        {/* Collections Grid: Strict 3:4 Aspect Ratio */}
+        <div className="w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 sm:gap-8">
+          {categories.map((cat, idx) => {
+            const rawImg = cat.imageUrl;
+            const imgSrc = rawImg && !rawImg.includes("picsum.photos") ? rawImg : "/logo.png";
+            const roman = romanNumerals[idx % romanNumerals.length];
+
+            return (
+              <Link 
+                href={`/collections/${cat.slug}`} 
+                key={cat.id || cat.slug} 
+                className="group relative aspect-[3/4] bg-[#EFE9DE] border border-[#DDD5C5] overflow-hidden flex flex-col justify-end p-6 select-none transition-all duration-300 hover:border-[#16130F]"
+              >
+                {/* Dynamic Image with Safe Fallback */}
+                <Image 
+                  src={imgSrc} 
+                  alt={cat.name} 
+                  fill
+                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                  className="object-contain p-8 transition-transform duration-700 ease-out group-hover:scale-105" 
+                />
+                
+                {/* Scrim Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#16130F]/90 via-[#16130F]/35 to-transparent pointer-events-none transition-opacity duration-300 group-hover:from-[#16130F]/95" />
+                
+                {/* Text Layer */}
+                <div className="relative z-10 flex flex-col text-white">
+                  <span className="font-serif italic text-lg text-[#B08D4F] mb-0.5">
+                    {roman}
+                  </span>
+                  <h3 className="font-serif text-2xl text-white font-normal tracking-tight mb-1.5">
+                    {cat.name}
+                  </h3>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-sans uppercase tracking-[0.16em] text-[#B08D4F] font-semibold group-hover:translate-x-1 transition-transform">
+                    <span>Examine Department</span>
+                    <span>→</span>
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
 
         {/* View More Button Centered Underneath */}
         {!hideViewAll && (
           <div className="mt-12 md:mt-16">
-            <Link href="/collections" className="inline-block bg-transparent text-[#1A1A1A] border border-[#1A1A1A] px-10 py-4 uppercase font-sans text-[11px] tracking-[0.25em] hover:bg-[#1A1A1A] hover:text-white transition-all duration-300">
-              View All Collections
+            <Link 
+              href="/collections" 
+              className="inline-flex items-center justify-center bg-transparent text-[#16130F] border border-[#16130F] h-[52px] px-10 uppercase font-sans text-xs tracking-[0.16em] font-semibold hover:bg-[#16130F] hover:text-[#F7F3EC] transition-colors"
+            >
+              All Curated Collections →
             </Link>
           </div>
         )}

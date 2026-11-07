@@ -146,29 +146,29 @@ async function CollectionFetcher({ params, searchParams }) {
 
 function CollectionSkeleton() {
   return (
-    <div className="w-full max-w-[1400px] mx-auto px-4 py-12 animate-pulse flex gap-8">
+    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 py-12 animate-pulse flex flex-col md:flex-row gap-8 lg:gap-14">
       {/* Sidebar Skeleton */}
-      <div className="hidden lg:flex flex-col w-64 gap-6">
-        <div className="h-6 w-32 bg-gray-200/60 rounded"></div>
-        <div className="h-40 bg-gray-200/40 rounded-sm"></div>
-        <div className="h-40 bg-gray-200/40 rounded-sm"></div>
+      <div className="hidden md:flex flex-col w-64 lg:w-72 gap-6">
+        <div className="h-4 w-28 bg-[#E6DFD0]" />
+        <div className="h-32 bg-[#E6DFD0]/50" />
+        <div className="h-32 bg-[#E6DFD0]/50" />
       </div>
       
       {/* Grid Skeleton */}
       <div className="flex-1 flex flex-col gap-8">
-        <div className="flex flex-col gap-2">
-          <div className="h-10 w-64 bg-gray-200/60 rounded"></div>
-          <div className="h-4 w-40 bg-gray-200/40 rounded"></div>
+        <div className="flex justify-between items-baseline border-b border-[#DDD5C5] pb-4">
+          <div className="h-8 w-48 bg-[#E6DFD0]" />
+          <div className="h-4 w-24 bg-[#E6DFD0]" />
         </div>
-        <div className="flex justify-end items-center">
-          <div className="h-10 w-32 bg-gray-200/40 rounded-sm"></div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="flex flex-col gap-3">
-              <div className="aspect-[3/4] bg-gray-200/50 rounded-sm"></div>
-              <div className="h-5 bg-gray-200/60 w-3/4 rounded mt-2"></div>
-              <div className="h-4 bg-gray-200/40 w-1/3 rounded"></div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="flex flex-col bg-[#F7F3EC]">
+              <div className="aspect-[4/5] w-full bg-[#E6DFD0] border border-[#DDD5C5]" />
+              <div className="pt-3 pb-4 space-y-2">
+                <div className="h-3 w-16 bg-[#E6DFD0]" />
+                <div className="h-4 w-3/4 bg-[#E6DFD0]" />
+                <div className="h-4 w-1/3 bg-[#E6DFD0]" />
+              </div>
             </div>
           ))}
         </div>
@@ -179,7 +179,7 @@ function CollectionSkeleton() {
 
 export default function CollectionPage({ params, searchParams }) {
   return (
-    <main className="min-h-screen bg-[#FDFBF7]">
+    <main className="min-h-screen bg-[#F7F3EC]">
       <Suspense fallback={<CollectionSkeleton />}>
         <CollectionFetcher params={params} searchParams={searchParams} />
       </Suspense>

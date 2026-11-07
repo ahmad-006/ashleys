@@ -14,7 +14,7 @@ async function WishlistFetcher() {
   const session = await auth();
   
   if (!session?.user) {
-    redirect("/login");
+    return <WishlistGrid initialItems={[]} isGuest={true} />;
   }
 
   const wishlist = await prisma.wishlist.findUnique({
@@ -33,19 +33,22 @@ async function WishlistFetcher() {
 
   const items = wishlist?.items || [];
 
-  return <WishlistGrid initialItems={items} />;
+  return <WishlistGrid initialItems={items} isGuest={false} />;
 }
 
 function WishlistSkeleton() {
   return (
     <div className="w-full flex flex-col gap-8 animate-pulse">
-      <div className="h-10 w-48 bg-gray-200/60 rounded"></div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex flex-col gap-3">
-            <div className="aspect-[3/4] bg-gray-200/50 rounded-sm"></div>
-            <div className="h-5 bg-gray-200/60 w-3/4 rounded mt-2"></div>
-            <div className="h-4 bg-gray-200/40 w-1/3 rounded"></div>
+      <div className="h-8 w-48 bg-[#E6DFD0]" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="flex flex-col bg-[#F7F3EC]">
+            <div className="aspect-[4/5] w-full bg-[#E6DFD0] border border-[#DDD5C5]" />
+            <div className="pt-3 pb-4 space-y-2">
+              <div className="h-3 w-16 bg-[#E6DFD0]" />
+              <div className="h-4 w-3/4 bg-[#E6DFD0]" />
+              <div className="h-4 w-1/3 bg-[#E6DFD0]" />
+            </div>
           </div>
         ))}
       </div>
@@ -55,8 +58,8 @@ function WishlistSkeleton() {
 
 export default function WishlistPage() {
   return (
-    <main className="min-h-screen bg-[#FDFBF7] py-24 px-4">
-      <div className="max-w-[1200px] mx-auto">
+    <main className="min-h-screen bg-[#F7F3EC] py-16 sm:py-24 px-4 sm:px-8">
+      <div className="max-w-[1440px] mx-auto">
         <Suspense fallback={<WishlistSkeleton />}>
           <WishlistFetcher />
         </Suspense>

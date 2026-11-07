@@ -22,10 +22,10 @@ export default function WishlistRemoveButton({ productId, onRemove }) {
     <button 
       onClick={handleRemove}
       disabled={isPending}
-      aria-label="Remove from wishlist"
-      className="w-8 h-8 bg-white flex items-center justify-center rounded-full shadow-sm hover:scale-110 hover:bg-[#FDFBF7] transition-all disabled:opacity-50 disabled:hover:scale-100"
+      aria-label="Remove from catalogue wishlist"
+      className="w-9 h-9 bg-[#F7F3EC]/95 border border-[#DDD5C5] flex items-center justify-center text-[#16130F] hover:bg-[#A8231B] hover:text-[#F7F3EC] hover:border-[#A8231B] transition-colors disabled:opacity-50 shadow-xs"
     >
-      <svg className="w-4 h-4 text-[#1A1A1A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M6 18L18 6M6 6l12 12" />
       </svg>
     </button>

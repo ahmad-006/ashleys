@@ -19,11 +19,11 @@ async function CollectionsFetcher() {
 
 function CollectionsSkeleton() {
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 py-12 animate-pulse flex flex-col gap-8">
-      <div className="h-10 w-48 bg-gray-200/60 rounded"></div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="aspect-[4/5] bg-gray-200/50 rounded-sm"></div>
+    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 py-16 animate-pulse flex flex-col gap-8">
+      <div className="h-8 w-48 bg-[#E6DFD0] mx-auto" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 sm:gap-8">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="aspect-[3/4] bg-[#E6DFD0] border border-[#DDD5C5]" />
         ))}
       </div>
     </div>
@@ -32,7 +32,7 @@ function CollectionsSkeleton() {
 
 export default function CollectionsPage() {
   return (
-    <main className="min-h-screen bg-[#FDFBF7] pt-20">
+    <main className="min-h-screen bg-[#F7F3EC] pt-12 pb-24">
       <Suspense fallback={<CollectionsSkeleton />}>
         <CollectionsFetcher />
       </Suspense>

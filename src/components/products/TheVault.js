@@ -78,12 +78,12 @@ export default function TheVault({ products = [] }) {
           isDark={true}
         />
 
-        {/* 3 Large Vault Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-10">
+        {/* 3 Large Vault Cards: Horizontal scroll-snap on mobile (1.15 cards visible), 3-col grid on desktop */}
+        <div className="flex md:grid md:grid-cols-3 gap-6 sm:gap-8 lg:gap-10 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory pb-6 md:pb-0 scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
           {items.map((item, idx) => (
             <div
               key={item.id || idx}
-              className="group relative bg-[#26362E] border border-[#B08D4F]/30 p-6 flex flex-col justify-between transition-all duration-500 hover:border-[#B08D4F]"
+              className="flex-none w-[82vw] sm:w-[380px] md:w-auto snap-start group relative bg-[#26362E] border border-[#B08D4F]/30 p-6 flex flex-col justify-between transition-all duration-500 hover:border-[#B08D4F]"
             >
               {/* Inner Inset Brass Frame on Hover */}
               <div className="absolute inset-2 border border-[#B08D4F] opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
