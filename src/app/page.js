@@ -1,10 +1,18 @@
 import CatalogueHero from "@/components/layout/CatalogueHero";
 import AssuranceStrip from "@/components/layout/AssuranceStrip";
 import TheIndex from "@/components/categories/TheIndex";
+import NowShowingRail from "@/components/products/NowShowingRail";
+import FindOfTheWeek from "@/components/products/FindOfTheWeek";
+import TheVault from "@/components/products/TheVault";
 import { getHomepageData } from "@/lib/data/homepage";
+import { formatProducts } from "@/lib/utils/formatters";
 
 export default async function Home() {
-  const { categories } = await getHomepageData();
+  const { sections, categories } = await getHomepageData();
+
+  // Extract featured products from DB sections if available
+  const featuredSection = sections?.find((s) => s.type === "FEATURED");
+  const products = featuredSection?.products ? formatProducts(featuredSection.products) : [];
 
   return (
     <div className="w-full flex flex-col bg-[#F7F3EC]">
@@ -25,6 +33,15 @@ export default async function Home() {
 
       {/* 4. I. The Index (Asymmetric Collections Grid) */}
       <TheIndex categories={categories} />
+
+      {/* 5. II. Now Showing (Catalogue Cards Scroll-Snap Rail) */}
+      <NowShowingRail products={products} />
+
+      {/* 6. III. The Find of the Week (Interactive Spotlight) */}
+      <FindOfTheWeek />
+
+      {/* 7. IV. The Vault (Dark Green Archival Section) */}
+      <TheVault />
     </div>
   );
 }
