@@ -82,7 +82,7 @@ export default function FindOfTheWeek({ product }) {
           title="The Find of the Week"
           subcopy="A solitary masterpiece selected for exceptional rarity, provenance, and craft."
           viewAllLink={`/product/${spotlightProduct.slug}`}
-          viewAllText="Examine Lot →"
+          viewAllText="View Product →"
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">

@@ -36,7 +36,7 @@ export default async function Home() {
         eyebrow="The Autumn Drop · Drop No. 07"
         headline="Quality worth"
         italicWord="finding."
-        subcopy="A curated auction-house selection of limited Egyptian cottons, pure cashmere pashminas, and aged Taif attars. Strictly first come, first served."
+        subcopy="A curated editorial selection of limited Egyptian cottons, pure cashmere pashminas, and aged Taif attars. Strictly first come, first served."
         plateCaption="Pure Egyptian Giza Cotton & Taif Rose Attar"
         dropEndsAt="2026-11-20T23:59:59Z"
         totalPieces={120}

@@ -26,10 +26,10 @@ export default function AshleysStandard() {
   ];
 
   const proofCounters = [
-    { value: "72+", label: "Archival SKUs Curated" },
-    { value: "100%", label: "Tested Natural Fibers" },
-    { value: "14", label: "Master Artisan Guilds" },
-    { value: "4.8 ★", label: "Verified Patron Rating" },
+    { value: "Limited", label: "Numbered Batch Releases" },
+    { value: "100%", label: "Natural Fibre Standard" },
+    { value: "4", label: "Artisanal Partner Guilds" },
+    { value: "4.8 ★", label: "Patron Satisfaction Score" },
   ];
 
   return (

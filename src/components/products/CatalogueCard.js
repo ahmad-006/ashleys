@@ -110,16 +110,17 @@ export default function CatalogueCard({
     });
   };
 
-  // Fallback to local image if product uses legacy picsum.photos to eliminate I-1 hang
+  // Ensure real high-resolution craftsmanship photography (never crop /logo.png as a product card)
+  const fallbackCardImage = "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800&q=80";
   const rawImage = product.imageUrl || (product.images && product.images[0]);
   const primaryImage =
-    rawImage && !rawImage.includes("picsum.photos")
+    rawImage && !rawImage.includes("picsum.photos") && rawImage !== "/logo.png"
       ? rawImage
-      : "/logo.png";
+      : fallbackCardImage;
 
   const rawSecImage = product.images && product.images.length > 1 ? product.images[1] : null;
   const secondaryImage =
-    rawSecImage && !rawSecImage.includes("picsum.photos")
+    rawSecImage && !rawSecImage.includes("picsum.photos") && rawSecImage !== "/logo.png"
       ? rawSecImage
       : null;
 

@@ -131,7 +131,7 @@ export default function ShopByBudget() {
                   {plate.subline}
                 </span>
                 <span className="text-xs font-sans font-semibold uppercase tracking-[0.12em] text-[#16130F] group-hover:text-[#7F5F33] group-hover:translate-x-1 transition-all">
-                  Shop Tier →
+                  View Collection →
                 </span>
               </div>
             </Link>

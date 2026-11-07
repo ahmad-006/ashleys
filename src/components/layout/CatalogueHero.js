@@ -19,7 +19,7 @@ export default function CatalogueHero({
   eyebrow = "The Autumn Drop · Drop No. 07",
   headline = "Quality worth",
   italicWord = "finding.",
-  subcopy = "A curated auction-house selection of limited Egyptian cottons, pure cashmere pashminas, and aged Taif attars. Strictly first come, first served.",
+  subcopy = "A curated editorial selection of limited Egyptian cottons, pure cashmere pashminas, and aged Taif attars. Strictly first come, first served.",
   mainImageUrl = "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800&q=80",
   detailImageUrl = "https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?w=800&q=80",
   plateCaption = "Pure Giza 87 Egyptian Cotton & Taif Rose Flacon",
@@ -56,13 +56,13 @@ export default function CatalogueHero({
 
   return (
     <section className="relative w-full bg-[#F7F3EC] border-b border-[#DDD5C5] overflow-hidden">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 py-12 sm:py-16 lg:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center min-h-[580px] lg:min-h-[640px]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 py-6 sm:py-8 lg:py-10 xl:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           
-          {/* Left Column: 5 Cols Text & CTAs */}
+          {/* Left Column: 5 Cols Text & CTAs centered against hero plate */}
           <div className="lg:col-span-5 flex flex-col justify-center order-2 lg:order-1 z-10">
             {/* Eyebrow with subtle pulsing green live beacon */}
-            <div className="flex items-center gap-2.5 mb-4 sm:mb-6">
+            <div className="flex items-center gap-2.5 mb-3 sm:mb-4">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1F6B4A] opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1F6B4A]" />
@@ -72,18 +72,18 @@ export default function CatalogueHero({
               </span>
             </div>
 
-            {/* H1 Display Serif 76px */}
-            <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-[76px] font-normal leading-[1.02] tracking-tight text-[#16130F] mb-6">
+            {/* H1 Display Serif */}
+            <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-[66px] font-normal leading-[1.04] tracking-tight text-[#16130F] mb-4">
               {headline} <em className="italic font-normal">{italicWord}</em>
             </h1>
 
             {/* Subcopy Body L */}
-            <p className="font-sans text-base sm:text-lg text-[#4F4A42] font-light leading-relaxed max-w-[44ch] mb-8 sm:mb-10">
+            <p className="font-sans text-base sm:text-[17px] text-[#4F4A42] font-light leading-relaxed max-w-[44ch] mb-6 sm:mb-7">
               {subcopy}
             </p>
 
             {/* Dual CTAs (52px height) */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-8">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-6">
               <Button href="/all-products" variant="primary" size="lg">
                 Shop The Drop
               </Button>
@@ -93,8 +93,8 @@ export default function CatalogueHero({
             </div>
 
             {/* Live Drop Scarcity & Countdown Block */}
-            <div className="pt-6 border-t border-[#DDD5C5]">
-              <div className="flex flex-wrap items-center justify-between gap-y-2 text-xs font-mono text-[#675F54] tabular-nums mb-2.5">
+            <div className="pt-4 border-t border-[#DDD5C5]">
+              <div className="flex flex-wrap items-center justify-between gap-y-2 text-xs font-mono text-[#675F54] tabular-nums mb-2">
                 <div className="flex items-center gap-2">
                   <span className="text-[#B08D4F]">▸</span>
                   <span>
@@ -119,13 +119,13 @@ export default function CatalogueHero({
             </div>
           </div>
 
-          {/* Right Column: 7 Cols Image Cluster with subtle hover reveal */}
+          {/* Right Column: 7 Cols Image Cluster (capped at ~58vh for fold compliance) */}
           <div className="lg:col-span-7 flex flex-col items-center lg:items-end order-1 lg:order-2">
-            <div className="relative w-full max-w-[540px] lg:max-w-[580px] group/hero">
+            <div className="relative w-full max-w-[480px] lg:max-w-[500px] max-h-[58vh] group/hero">
               
               {/* Main Plate 4:5 with Flush-Grid Double-Rule Frame */}
               <DoubleRuleFrame offset={0}>
-                <div className="relative aspect-[4/5] w-full bg-[#16130F] overflow-hidden">
+                <div className="relative aspect-[4/5] w-full max-h-[58vh] bg-[#16130F] overflow-hidden">
                   {/* Main Plate Image */}
                   <Image
                     src={mainImageUrl}

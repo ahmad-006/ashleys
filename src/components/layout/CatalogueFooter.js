@@ -76,12 +76,12 @@ export default function CatalogueFooter() {
           {/* Col 3: Customer Care (3 Cols) */}
           <div className="lg:col-span-3">
             <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#B08D4F] font-semibold block mb-4">
-              II. Patron Services
+              II. Customer Care
             </span>
             <ul className="space-y-2.5 text-xs sm:text-[13px] font-sans text-stone-300">
               <li>
                 <Link href="/contact" className="hover:text-white transition-colors">
-                  Track Your Consignment
+                  Track Order
                 </Link>
               </li>
               <li>
@@ -96,12 +96,12 @@ export default function CatalogueFooter() {
               </li>
               <li>
                 <Link href="/contact" className="hover:text-white transition-colors">
-                  7-Day Archival Exchange Policy
+                  7-Day Return & Exchange Policy
                 </Link>
               </li>
               <li>
                 <Link href="/wishlist" className="hover:text-white transition-colors">
-                  Archived Wishlist
+                  Wishlist
                 </Link>
               </li>
             </ul>
@@ -140,7 +140,7 @@ export default function CatalogueFooter() {
               Privacy Policy
             </Link>
             <Link href="/contact" className="hover:text-white transition-colors">
-              Terms of Consignment
+              Terms of Sale
             </Link>
             <Link href="/contact" className="hover:text-white transition-colors">
               Shipping & Deliveries
