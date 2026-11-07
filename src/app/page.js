@@ -9,9 +9,14 @@ import NewArrivalsTabbed from "@/components/products/NewArrivalsTabbed";
 import AshleysStandard from "@/components/brand/AshleysStandard";
 import VoicesReviews from "@/components/brand/VoicesReviews";
 import OurStory from "@/components/brand/OurStory";
+import DropListNewsletter from "@/components/layout/DropListNewsletter";
 import { getHomepageData } from "@/lib/data/homepage";
 import { formatProducts } from "@/lib/utils/formatters";
 
+/**
+ * Ashley's Homepage — "The Catalogue"
+ * 15 deliberate sections strictly following master redesign spec.
+ */
 export default async function Home() {
   const { sections, categories } = await getHomepageData();
 
@@ -62,6 +67,9 @@ export default async function Home() {
 
       {/* 12. IX. Our Story (Atelier Narrative + Pull Quote) */}
       <OurStory />
+
+      {/* 13. The Drop List (Archival Newsletter Signup) */}
+      <DropListNewsletter />
     </div>
   );
 }

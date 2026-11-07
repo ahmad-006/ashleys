@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Inter } from 'next/font/google';
 import { Toaster } from 'sonner';
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
 import Header from "@/components/layout/Header";
+import CatalogueFooter from "@/components/layout/CatalogueFooter";
 import ClientProviders from "@/components/providers/ClientProviders";
 import CartDrawer from '@/components/cart/CartDrawer';
 import CartSync from '@/components/cart/CartSync';
@@ -87,6 +88,7 @@ export default async function RootLayout({ children }) {
           <AnnouncementBar />
           <Header categories={categories} totalProductsCount={totalProductsCount} featuredProducts={featuredProducts} />
           <main id="main-content" className="flex-1 w-full">{children}</main>
+          <CatalogueFooter />
         </ClientProviders>
       </body>
     </html>
