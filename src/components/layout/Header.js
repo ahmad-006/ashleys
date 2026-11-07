@@ -114,7 +114,7 @@ export default function Header({
           isScrolled ? "h-16 shadow-xs" : "h-14 lg:h-[72px]"
         }`}
       >
-        <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 lg:px-12 flex items-center justify-between">
+        <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-8 lg:px-16 flex items-center justify-between">
           
           {/* Zone 1: Mobile Hamburger & Left Desktop Wordmark */}
           <div className="flex items-center gap-4 flex-1">
@@ -130,12 +130,12 @@ export default function Header({
               <span className="w-3.5 self-start ml-3 h-[1.5px] bg-current" />
             </button>
 
-            {/* Desktop Brand Wordmark (30px pure display serif without tagline) */}
+            {/* Desktop Brand Wordmark (30px weight 500 display serif without tagline) */}
             <Link
               href="/"
               className="group inline-flex items-baseline focus-visible:outline-2 focus-visible:outline-[#16130F]"
             >
-              <span className="font-serif text-[26px] sm:text-[28px] lg:text-[30px] font-normal tracking-tight text-[#16130F] leading-none transition-opacity group-hover:opacity-85">
+              <span className="font-serif text-[28px] sm:text-[30px] lg:text-[32px] font-medium tracking-tight text-[#16130F] leading-none transition-opacity group-hover:opacity-85">
                 Ashley&apos;s
               </span>
             </Link>
@@ -146,7 +146,7 @@ export default function Header({
             aria-label="Main navigation"
             className="hidden lg:flex items-center justify-center space-x-8 xl:space-x-10 text-[13px] font-sans font-medium uppercase tracking-[0.12em] text-[#16130F]"
           >
-            {/* Mega Menu Trigger: Shop */}
+            {/* Mega Menu Trigger: SHOP */}
             <div
               className="relative py-6"
               onMouseEnter={() => handleMouseEnter("shop")}
@@ -155,9 +155,9 @@ export default function Header({
               <button
                 type="button"
                 aria-expanded={activeMenu === "shop"}
-                className="inline-flex items-center gap-1.5 hover:text-[#7F5F33] transition-colors focus-visible:outline-2 focus-visible:outline-[#16130F]"
+                className="inline-flex items-center gap-1.5 uppercase font-medium hover:text-[#7F5F33] transition-colors focus-visible:outline-2 focus-visible:outline-[#16130F]"
               >
-                <span>Shop</span>
+                <span>SHOP</span>
                 <svg
                   className={`w-3 h-3 text-[#675F54] transition-transform duration-200 ${
                     activeMenu === "shop" ? "rotate-180" : ""
@@ -172,37 +172,37 @@ export default function Header({
               </button>
             </div>
 
-            {/* Link: Collections */}
+            {/* Link: COLLECTIONS */}
             <Link
               href="/collections"
-              className="hover:text-[#7F5F33] transition-colors py-6 focus-visible:outline-2 focus-visible:outline-[#16130F]"
+              className="hover:text-[#7F5F33] uppercase transition-colors py-6 focus-visible:outline-2 focus-visible:outline-[#16130F]"
             >
-              Collections
+              COLLECTIONS
             </Link>
 
-            {/* Link: The Drop */}
+            {/* Link: THE DROP */}
             <Link
               href="/all-products"
-              className="hover:text-[#7F5F33] transition-colors py-6 flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#16130F]"
+              className="hover:text-[#7F5F33] uppercase transition-colors py-6 flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#16130F]"
             >
-              <span>The Drop</span>
+              <span>THE DROP</span>
               <span className="w-1.5 h-1.5 rounded-full bg-[#1F6B4A]" />
             </Link>
 
-            {/* Link: Our Story */}
+            {/* Link: OUR STORY */}
             <Link
               href="/#story"
-              className="hover:text-[#7F5F33] transition-colors py-6 focus-visible:outline-2 focus-visible:outline-[#16130F]"
+              className="hover:text-[#7F5F33] uppercase transition-colors py-6 focus-visible:outline-2 focus-visible:outline-[#16130F]"
             >
-              Our Story
+              OUR STORY
             </Link>
 
-            {/* Link: Contact */}
+            {/* Link: CONTACT */}
             <Link
-              href="/contact"
-              className="hover:text-[#7F5F33] transition-colors py-6 focus-visible:outline-2 focus-visible:outline-[#16130F]"
+              href="/all-products"
+              className="hover:text-[#7F5F33] uppercase transition-colors py-6 focus-visible:outline-2 focus-visible:outline-[#16130F]"
             >
-              Contact
+              DIRECTORY
             </Link>
           </nav>
 

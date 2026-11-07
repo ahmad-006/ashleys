@@ -1,5 +1,7 @@
 import CatalogueHero from "@/components/layout/CatalogueHero";
 import AssuranceStrip from "@/components/layout/AssuranceStrip";
+import MaterialsMarquee from "@/components/brand/MaterialsMarquee";
+import ChapterRail from "@/components/layout/ChapterRail";
 import TheIndex from "@/components/categories/TheIndex";
 import NowShowingRail from "@/components/products/NowShowingRail";
 import FindOfTheWeek from "@/components/products/FindOfTheWeek";
@@ -15,7 +17,7 @@ import { formatProducts } from "@/lib/utils/formatters";
 
 /**
  * Ashley's Homepage — "The Catalogue"
- * 15 deliberate sections strictly following master redesign spec.
+ * Complete archival redesign with Chapters I through IX, Chapter Rail, and Materials Marquee.
  */
 export default async function Home() {
   const { sections, categories } = await getHomepageData();
@@ -25,7 +27,10 @@ export default async function Home() {
   const products = featuredSection?.products ? formatProducts(featuredSection.products) : [];
 
   return (
-    <div className="w-full flex flex-col bg-[#F7F3EC]">
+    <div className="w-full flex flex-col bg-[#F7F3EC] relative">
+      {/* Desktop Archival Chapter Rail */}
+      <ChapterRail />
+
       {/* 2. Hero — "The Current Drop" */}
       <CatalogueHero
         eyebrow="The Autumn Drop · Drop No. 07"
@@ -41,32 +46,53 @@ export default async function Home() {
       {/* 3. Assurance Strip */}
       <AssuranceStrip />
 
-      {/* 4. I. The Index (Asymmetric Collections Grid) */}
-      <TheIndex categories={categories} />
+      {/* Materials Provenance Marquee Ticker */}
+      <MaterialsMarquee />
 
-      {/* 5. II. Now Showing (Catalogue Cards Scroll-Snap Rail) */}
-      <NowShowingRail products={products} />
+      {/* 4. Chapter I: The Index (Asymmetric Collections Grid) */}
+      <div id="chapter-i" className="scroll-mt-16">
+        <TheIndex categories={categories} />
+      </div>
 
-      {/* 6. III. The Find of the Week (Interactive Spotlight) */}
-      <FindOfTheWeek />
+      {/* 5. Chapter II: Now Showing (Catalogue Cards Scroll-Snap Rail) */}
+      <div id="chapter-ii" className="scroll-mt-16">
+        <NowShowingRail products={products} />
+      </div>
 
-      {/* 7. IV. The Vault (Dark Green Archival Section) */}
-      <TheVault />
+      {/* 6. Chapter III: The Find of the Week (Interactive Spotlight) */}
+      <div id="chapter-iii" className="scroll-mt-16">
+        <FindOfTheWeek />
+      </div>
 
-      {/* 8. V. Shop by Budget */}
-      <ShopByBudget />
+      {/* 7. Chapter IV: The Vault (Dark Green Archival Section) */}
+      <div id="chapter-iv" className="scroll-mt-16">
+        <TheVault />
+      </div>
 
-      {/* 9. VI. Fresh Inventory (Tabbed Category Grid) */}
-      <NewArrivalsTabbed products={products} />
+      {/* 8. Chapter V: Shop by Budget */}
+      <div id="chapter-v" className="scroll-mt-16">
+        <ShopByBudget />
+      </div>
 
-      {/* 10. VII. The Ashley's Standard (3 Pillars + Proof Counters) */}
-      <AshleysStandard />
+      {/* 9. Chapter VI: Fresh Inventory (Tabbed Category Grid) */}
+      <div id="chapter-vi" className="scroll-mt-16">
+        <NewArrivalsTabbed products={products} />
+      </div>
 
-      {/* 11. VIII. Voices & Provenance (Reviews + Distribution) */}
-      <VoicesReviews />
+      {/* 10. Chapter VII: The Ashley's Standard (3 Pillars + Proof Counters) */}
+      <div id="chapter-vii" className="scroll-mt-16">
+        <AshleysStandard />
+      </div>
 
-      {/* 12. IX. Our Story (Atelier Narrative + Pull Quote) */}
-      <OurStory />
+      {/* 11. Chapter VIII: Voices & Provenance (Reviews + Distribution) */}
+      <div id="chapter-viii" className="scroll-mt-16">
+        <VoicesReviews />
+      </div>
+
+      {/* 12. Chapter IX: Our Story (Atelier Narrative + Provenance Map) */}
+      <div id="chapter-ix" className="scroll-mt-16">
+        <OurStory />
+      </div>
 
       {/* 13. The Drop List (Archival Newsletter Signup) */}
       <DropListNewsletter />

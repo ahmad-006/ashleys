@@ -36,7 +36,7 @@ export default function FindOfTheWeek({ product }) {
     inventoryCount: 6,
     totalPieces: 120,
     slug: "royal-latha-giza-87-egyptian-cotton",
-    imageUrl: "/logo.png",
+    imageUrl: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800&q=80",
     story:
       "Spun from rare Giza 87 extra-long staple Egyptian cotton fibers along the Nile Delta, then cold-mercerized for an ethereal liquid handfeel. Each four-meter length is cut individually by senior master tailors.",
   };
@@ -90,15 +90,16 @@ export default function FindOfTheWeek({ product }) {
           {/* Left Column (6 Cols): Double-Rule Framed Plate with Hotspots */}
           <div className="lg:col-span-6 flex flex-col">
             <div className="relative w-full max-w-[560px] mx-auto">
-              <DoubleRuleFrame offset={8}>
-                <div className="relative aspect-[4/5] w-full bg-[#EFE9DE] overflow-hidden group">
+              <DoubleRuleFrame offset={0}>
+                <div className="relative aspect-[4/5] w-full bg-[#16130F] overflow-hidden group">
                   <Image
                     src={spotlightProduct.imageUrl}
                     alt={spotlightProduct.name}
                     fill
                     sizes="(min-width: 1024px) 50vw, 100vw"
-                    className="object-contain p-12 transition-transform duration-700 ease-out group-hover:scale-105"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#16130F]/60 via-transparent to-transparent pointer-events-none" />
 
                   {/* Pulsing Brass Hotspots */}
                   {hotspots.map((hs) => (
@@ -153,7 +154,7 @@ export default function FindOfTheWeek({ product }) {
               <div className="mt-8 flex justify-between items-baseline">
                 <PlateCaption plate="III" title={spotlightProduct.name} subline="Atelier Archive Series" />
                 <span className="text-xs font-mono text-[#675F54] tabular-nums font-semibold">
-                  Lot #{spotlightProduct.lotNumber}
+                  No. {String(spotlightProduct.lotNumber).padStart(3, "0")}
                 </span>
               </div>
             </div>
@@ -164,7 +165,7 @@ export default function FindOfTheWeek({ product }) {
             
             {/* Lot & Provenance Eyebrow */}
             <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#7F5F33] font-semibold mb-2">
-              Lot No. 042 · Provenance Report
+              No. 042 · Provenance Report
             </span>
 
             {/* Title */}

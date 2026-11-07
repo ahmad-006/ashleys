@@ -31,12 +31,13 @@ export default function NowShowingRail({
       lotNumber: 1,
       name: "Giza 87 Egyptian Royal Latha Fabric",
       brand: "Heritage Weaves",
-      slug: "giza-87-egyptian-royal-latha",
+      slug: "royal-latha-giza-87-egyptian-cotton",
       price: 18500,
       compareAtPrice: 24000,
       inventoryCount: 4,
       isFeatured: true,
-      imageUrl: "/logo.png",
+      materialProvenance: "Giza 87 · 2-ply · Alexandria",
+      imageUrl: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800&q=80",
     },
     {
       id: "ns-02",
@@ -47,41 +48,45 @@ export default function NowShowingRail({
       price: 12500,
       compareAtPrice: null,
       inventoryCount: 8,
-      imageUrl: "/logo.png",
+      materialProvenance: "Buff Calfskin · Solid Brass · Peshawar",
+      imageUrl: "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=800&q=80",
     },
     {
       id: "ns-03",
       lotNumber: 3,
       name: "Pure Taif Rose & Ambergris Attar (12ml Flacon)",
       brand: "Ashley's Parfumerie",
-      slug: "taif-rose-ambergris-attar",
+      slug: "cambodian-dehn-al-oudh-1998",
       price: 28000,
       compareAtPrice: 35000,
       inventoryCount: 2,
       isFeatured: true,
-      imageUrl: "/logo.png",
+      materialProvenance: "Taif Rose Petals · Wild Ambergris · Taif",
+      imageUrl: "https://images.unsplash.com/photo-1615397349754-cfa2066a298e?w=800&q=80",
     },
     {
       id: "ns-04",
       lotNumber: 4,
       name: "Kashmir Hand-Embroidered Zari Tilla Pashmina",
       brand: "Swat Weavers",
-      slug: "kashmir-hand-embroidered-zari-pashmina",
+      slug: "hand-spun-pashmina-sozni-doshalla",
       price: 45000,
       compareAtPrice: 55000,
       inventoryCount: 3,
-      imageUrl: "/logo.png",
+      materialProvenance: "Changthangi Cashmere · Silver Zari · Swat",
+      imageUrl: "https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?w=800&q=80",
     },
     {
       id: "ns-05",
       lotNumber: 5,
       name: "Full-Grain Waxed Buffalo Duffle Bag",
       brand: "Leatherworks",
-      slug: "full-grain-waxed-buffalo-duffle",
+      slug: "royal-boski-silk-10-pound",
       price: 24000,
       compareAtPrice: null,
       inventoryCount: 6,
-      imageUrl: "/logo.png",
+      materialProvenance: "Waxed Buffalo Hide · Brass Hardware · Gujranwala",
+      imageUrl: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=80",
     },
   ];
 
@@ -156,7 +161,7 @@ export default function NowShowingRail({
         <div
           ref={scrollRef}
           onScroll={updateScrollState}
-          className="flex gap-6 sm:gap-8 overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory -mx-4 px-4 sm:-mx-8 sm:px-8 lg:-mx-16 lg:px-16 pb-4"
+          className="flex gap-6 sm:gap-8 overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory -mx-4 px-4 sm:-mx-8 sm:px-8 lg:-mx-16 lg:px-16 scroll-pl-4 sm:scroll-pl-8 lg:scroll-pl-16 pb-4"
           role="region"
           aria-roledescription="carousel"
           aria-label="Now Showing Products"

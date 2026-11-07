@@ -123,19 +123,26 @@ export default function CatalogueCard({
       ? rawSecImage
       : null;
 
+  // Material provenance line (Spec §6.1 & Review feedback: fills title-to-price spacing)
+  const materialProvenance =
+    product.materialProvenance ||
+    product.material ||
+    product.materials ||
+    (product.brand ? `${product.brand} · Hand Finished` : "Archival Lot · Verified Craft");
+
   return (
     <article
       className={`group relative flex flex-col bg-[#F7F3EC] select-none ${className}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* 4:5 Image Container */}
-      <div className="relative aspect-[4/5] w-full bg-[#EFE9DE] overflow-hidden border border-[#DDD5C5]/80">
+      {/* 4:5 Image Container: strict overflow-hidden & isolate */}
+      <div className="relative aspect-[4/5] w-full bg-[#EFE9DE] overflow-hidden isolate border border-[#DDD5C5]/80">
         
-        {/* Top Header Row Inside Card: Lot Number + Wishlist Button */}
+        {/* Top Header Row Inside Card: Lot Number (strict "No. 042" scheme) + Wishlist Button */}
         <div className="absolute top-0 inset-x-0 p-3 z-20 flex items-center justify-between pointer-events-none">
           {/* Lot Number */}
-          <span className="font-mono text-[11px] font-semibold tracking-wider text-[#675F54] group-hover:text-[#16130F] transition-colors bg-[#F7F3EC]/90 px-2 py-0.5 border border-[#DDD5C5]/60 pointer-events-auto">
+          <span className="font-mono text-[11px] font-semibold tracking-wider text-[#675F54] group-hover:text-[#16130F] transition-colors bg-[#F7F3EC]/95 px-2 py-0.5 border border-[#DDD5C5]/80 pointer-events-auto shadow-2xs">
             {lotDisplay}
           </span>
 
@@ -144,7 +151,7 @@ export default function CatalogueCard({
             type="button"
             onClick={handleWishlistToggle}
             aria-label={isFavorited ? "Remove from wishlist" : "Save to wishlist"}
-            className="w-9 h-9 flex items-center justify-center bg-[#F7F3EC]/90 hover:bg-white text-[#16130F] border border-[#DDD5C5]/60 transition-all pointer-events-auto shadow-xs active:scale-95"
+            className="w-9 h-9 flex items-center justify-center bg-[#F7F3EC]/95 hover:bg-white text-[#16130F] border border-[#DDD5C5]/80 transition-all pointer-events-auto shadow-2xs active:scale-95"
           >
             <svg
               className={`w-4 h-4 transition-colors ${
@@ -201,12 +208,12 @@ export default function CatalogueCard({
           <div className="absolute inset-0 bg-[#16130F]/15 pointer-events-none z-10" />
         )}
 
-        {/* Desktop Quick Add Bar (Slides up 44px from bottom on hover/focus) */}
-        <div className="hidden lg:block absolute bottom-0 inset-x-0 z-30 translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-200 ease-out">
+        {/* Desktop Quick Add Bar: Clean fade-and-slide up with zero media clipping */}
+        <div className="hidden lg:block absolute bottom-0 inset-x-0 z-30 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200 ease-out">
           <button
             type="button"
             onClick={handleQuickAdd}
-            className={`w-full h-11 px-4 text-xs font-sans font-semibold uppercase tracking-[0.14em] flex items-center justify-center transition-colors ${
+            className={`w-full h-11 px-4 text-xs font-sans font-semibold uppercase tracking-[0.14em] flex items-center justify-center transition-colors shadow-md ${
               isSoldOut
                 ? "bg-[#16130F] text-[#F7F3EC] hover:bg-[#33302B]"
                 : "bg-[#16130F] text-[#F7F3EC] hover:bg-[#B08D4F] hover:text-[#16130F]"
@@ -243,17 +250,10 @@ export default function CatalogueCard({
         </div>
       </div>
 
-      {/* Card Information Stack */}
-      <div className="pt-3.5 pb-2 flex flex-col flex-1">
-        {/* Brand/Maker Eyebrow (optional) */}
-        {product.brand && (
-          <span className="text-[11px] font-sans font-semibold uppercase tracking-[0.12em] text-[#675F54] mb-1 truncate">
-            {product.brand}
-          </span>
-        )}
-
+      {/* Card Information Stack: Tight editorial spacing without dead gap */}
+      <div className="pt-3 pb-2 flex flex-col flex-1">
         {/* Product Title (Sentence-case, 2-line clamp, stretched link to PDP) */}
-        <h3 className="font-sans text-[14px] sm:text-[15px] font-medium text-[#16130F] leading-[1.35] line-clamp-2 min-h-[40px] mb-2">
+        <h3 className="font-sans text-[14px] sm:text-[15px] font-medium text-[#16130F] leading-[1.3] line-clamp-2 mb-1">
           <Link
             href={`/product/${product.slug}`}
             className="focus:outline-hidden after:absolute after:inset-0 after:z-10"
@@ -264,8 +264,13 @@ export default function CatalogueCard({
           </Link>
         </h3>
 
+        {/* Material Provenance Line: Eliminates dead 50px space with authentic catalogue metadata */}
+        <p className="text-[12px] font-sans text-[#7F5F33] font-medium tracking-wide mb-2 truncate">
+          {materialProvenance}
+        </p>
+
         {/* Price Block (Tabular Numerals) */}
-        <div className="flex items-baseline flex-wrap gap-x-2.5 gap-y-1 mb-2 font-sans">
+        <div className="flex items-baseline flex-wrap gap-x-2.5 gap-y-1 mb-2 font-sans mt-auto">
           <span className="text-[15px] sm:text-[16px] font-semibold text-[#16130F] tabular-nums">
             Rs. {product.price.toLocaleString("en-PK")}
           </span>
@@ -282,9 +287,9 @@ export default function CatalogueCard({
           )}
         </div>
 
-        {/* Low Stock Meter (Real counts only) */}
+        {/* Low Stock Ticket-Stub Meter (Perforated dashed divider) */}
         {isLowStock && (
-          <div className="mt-1 pt-1.5 border-t border-[#DDD5C5]/60">
+          <div className="mt-1 pt-1.5 border-t border-dashed border-[#DDD5C5] flex items-center justify-between">
             <StockMeter
               remaining={product.inventoryCount}
               total={10}

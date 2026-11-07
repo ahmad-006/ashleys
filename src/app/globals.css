@@ -42,6 +42,7 @@
   /* Fonts */
   --font-sans: var(--font-sans), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: var(--font-serif), 'Cormorant Garamond', Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: var(--font-sans);
 }
 
 @theme inline {
@@ -67,6 +68,7 @@
   --color-ok-bg: var(--ok-bg);
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
+  --font-mono: var(--font-sans);
 }
 
 body {
@@ -77,15 +79,36 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Enforce lining-nums on serif display to prevent old-style "14" reading as "I4" */
+.font-serif {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Kill default Courier monospace: map font-mono strictly to Inter tabular */
+.font-mono, code, kbd, samp {
+  font-family: var(--font-sans) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+
 /* Double-ring focus visible: 2px ink + 2px paper offset */
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-/* Tabular numerals for prices, lot numbers, and drop countdowns */
+/* Lining and tabular numerals utility */
+.lining-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+}
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Perforated ticket-stub edge utility */
+.ticket-notch {
+  background-image: radial-gradient(circle at 0 50%, transparent 6px, #F7F3EC 6.5px),
+                    radial-gradient(circle at 100% 50%, transparent 6px, #F7F3EC 6.5px);
 }
 
 /* Double-rule border utility */
@@ -118,8 +141,32 @@ body {
   background: var(--line-strong);
 }
 
+/* Materials Marquee Ticker */
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 38s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
 /* Accessibility: Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none !important;
+    transform: none !important;
+  }
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

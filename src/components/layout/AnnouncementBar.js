@@ -16,11 +16,11 @@ export default function AnnouncementBar() {
 
   const messages = [
     {
-      text: "Complimentary Shipping on Orders Over Rs. 8,000",
-      link: "/collections",
+      text: "Complimentary Tracked Delivery Nationwide on Orders Over Rs. 8,000",
+      link: "/all-products",
     },
     {
-      text: "The Autumn Drop No. 07 · Strictly First Come, First Served",
+      text: "Cash on Delivery & Direct Bank Transfer Accepted Across Pakistan",
       link: "/all-products",
     },
   ];

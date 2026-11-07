@@ -3,12 +3,14 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import DoubleRuleFrame from "@/components/ui/DoubleRuleFrame";
 import PlateCaption from "@/components/ui/PlateCaption";
 import Button from "@/components/ui/Button";
+import ProvenanceMap from "@/components/brand/ProvenanceMap";
 
 /**
  * OurStory ("IX. Our Story")
  * Spec §5.12:
  * - Left 5 cols: Archival atelier photograph in double-rule frame with museum caption.
  * - Right 7 cols: Editorial heritage narrative, brass pull-quote, and founder hallmark.
+ * - Artisanal Supply Axis: Interactive Provenance Map SVG (Alexandria → Swat → Gujranwala → Lahore).
  */
 export default function OurStory() {
   return (
@@ -27,16 +29,16 @@ export default function OurStory() {
           {/* Left Column (5 Cols): Atelier Photograph in Double-Rule Frame */}
           <div className="lg:col-span-5 flex flex-col items-center lg:items-start">
             <div className="w-full max-w-[480px]">
-              <DoubleRuleFrame offset={8}>
-                <div className="relative aspect-[4/5] w-full bg-[#EFE9DE] overflow-hidden group">
+              <DoubleRuleFrame offset={0}>
+                <div className="relative aspect-[4/5] w-full bg-[#16130F] overflow-hidden group">
                   <Image
-                    src="/logo.png"
-                    alt="Master Tailors, Lahore Atelier"
+                    src="https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&q=80"
+                    alt="Master Handloom Weavers, Lahore Atelier"
                     fill
                     sizes="(min-width: 1024px) 40vw, 100vw"
-                    className="object-contain p-12 transition-transform duration-700 ease-out group-hover:scale-105"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#16130F]/60 via-transparent to-transparent pointer-events-none" />
                 </div>
               </DoubleRuleFrame>
               <div className="mt-8">
@@ -90,6 +92,9 @@ export default function OurStory() {
           </div>
 
         </div>
+
+        {/* Interactive Provenance Map: Alexandria -> Swat -> Gujranwala -> Lahore */}
+        <ProvenanceMap />
 
       </div>
     </section>

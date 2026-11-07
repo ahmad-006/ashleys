@@ -26,7 +26,7 @@ export default function TheVault({ products = [] }) {
       price: 38000,
       inventoryCount: 2,
       totalCount: 10,
-      imageUrl: "/logo.png",
+      imageUrl: "https://images.unsplash.com/photo-1615397349754-cfa2066a298e?w=800&q=80",
       note: "Wild agarwood distilled in Kampong Speu, aged 28 years.",
     },
     {
@@ -38,7 +38,7 @@ export default function TheVault({ products = [] }) {
       price: 65000,
       inventoryCount: 1,
       totalCount: 5,
-      imageUrl: "/logo.png",
+      imageUrl: "https://images.unsplash.com/photo-1528459801416-a9e53bbf4e17?w=800&q=80",
       note: "Single artisan needlework completed over seven months.",
     },
     {
@@ -50,7 +50,7 @@ export default function TheVault({ products = [] }) {
       price: 32000,
       inventoryCount: 3,
       totalCount: 12,
-      imageUrl: "/logo.png",
+      imageUrl: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800&q=80",
       note: "Traditional Chinese mulberry raw silk with hallmark selvage stamp.",
     },
   ];
@@ -96,8 +96,9 @@ export default function TheVault({ products = [] }) {
                     alt={item.name}
                     fill
                     sizes="(min-width: 768px) 33vw, 100vw"
-                    className="object-contain p-8 sm:p-12 transition-transform duration-700 ease-out group-hover:scale-105"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#1D2A24]/70 via-transparent to-transparent pointer-events-none" />
 
                   {/* Lot Badge Top-Left */}
                   <div className="absolute top-3 left-3 bg-[#1D2A24]/90 border border-[#B08D4F]/50 px-2.5 py-1 text-[11px] font-mono text-[#B08D4F] font-semibold">
