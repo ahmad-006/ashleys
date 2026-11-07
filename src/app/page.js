@@ -4,6 +4,11 @@ import TheIndex from "@/components/categories/TheIndex";
 import NowShowingRail from "@/components/products/NowShowingRail";
 import FindOfTheWeek from "@/components/products/FindOfTheWeek";
 import TheVault from "@/components/products/TheVault";
+import ShopByBudget from "@/components/categories/ShopByBudget";
+import NewArrivalsTabbed from "@/components/products/NewArrivalsTabbed";
+import AshleysStandard from "@/components/brand/AshleysStandard";
+import VoicesReviews from "@/components/brand/VoicesReviews";
+import OurStory from "@/components/brand/OurStory";
 import { getHomepageData } from "@/lib/data/homepage";
 import { formatProducts } from "@/lib/utils/formatters";
 
@@ -42,6 +47,21 @@ export default async function Home() {
 
       {/* 7. IV. The Vault (Dark Green Archival Section) */}
       <TheVault />
+
+      {/* 8. V. Shop by Budget */}
+      <ShopByBudget />
+
+      {/* 9. VI. Fresh Inventory (Tabbed Category Grid) */}
+      <NewArrivalsTabbed products={products} />
+
+      {/* 10. VII. The Ashley's Standard (3 Pillars + Proof Counters) */}
+      <AshleysStandard />
+
+      {/* 11. VIII. Voices & Provenance (Reviews + Distribution) */}
+      <VoicesReviews />
+
+      {/* 12. IX. Our Story (Atelier Narrative + Pull Quote) */}
+      <OurStory />
     </div>
   );
 }
