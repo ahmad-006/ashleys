@@ -1,5 +1,6 @@
 import SectionHeader from "@/components/ui/SectionHeader";
 import Image from "next/image";
+import Container from "@/components/ui/Container";
 
 /**
  * VoicesReviews ("VIII. Voices & Provenance")
@@ -45,7 +46,7 @@ export default function VoicesReviews() {
 
   return (
     <section className="w-full bg-[#EFE9DE] py-16 sm:py-20 lg:py-24 border-b border-[#DDD5C5]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16">
+      <Container>
         
         {/* Section Header */}
         <SectionHeader
@@ -174,7 +175,7 @@ export default function VoicesReviews() {
           </span>
         </div>
 
-      </div>
+      </Container>
     </section>
   );
 }

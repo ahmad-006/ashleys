@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 import ShopGrid from "@/components/products/ShopGrid";
 import { auth } from "@/auth";
+import Container from "@/components/ui/Container";
+import { CatalogueCardSkeleton } from "@/components/products/CatalogueCard";
 
 
 export async function generateMetadata({ params }) {
@@ -144,45 +146,53 @@ async function CollectionFetcher({ params, searchParams }) {
   );
 }
 
+/**
+ * CollectionSkeleton (Spec PL-12: 1:1 Parity Skeleton)
+ * Matches sidebar + 3-col grid layout precisely to prevent CLS.
+ */
 function CollectionSkeleton() {
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 py-12 animate-pulse flex flex-col md:flex-row gap-8 lg:gap-14">
-      {/* Sidebar Skeleton */}
-      <div className="hidden md:flex flex-col w-64 lg:w-72 gap-6">
-        <div className="h-4 w-28 bg-[#E6DFD0]" />
-        <div className="h-32 bg-[#E6DFD0]/50" />
-        <div className="h-32 bg-[#E6DFD0]/50" />
-      </div>
-      
-      {/* Grid Skeleton */}
-      <div className="flex-1 flex flex-col gap-8">
-        <div className="flex justify-between items-baseline border-b border-[#DDD5C5] pb-4">
-          <div className="h-8 w-48 bg-[#E6DFD0]" />
-          <div className="h-4 w-24 bg-[#E6DFD0]" />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex flex-col bg-[#F7F3EC]">
-              <div className="aspect-[4/5] w-full bg-[#E6DFD0] border border-[#DDD5C5]" />
-              <div className="pt-3 pb-4 space-y-2">
-                <div className="h-3 w-16 bg-[#E6DFD0]" />
-                <div className="h-4 w-3/4 bg-[#E6DFD0]" />
-                <div className="h-4 w-1/3 bg-[#E6DFD0]" />
-              </div>
+    <div className="w-full bg-[#F7F3EC] min-h-screen">
+      <Container className="py-8 sm:py-12 animate-pulse">
+        {/* Header Skeleton */}
+        <div className="mb-6 sm:mb-8 pb-4 border-b border-[#DDD5C5]">
+          <div className="h-3 w-44 bg-[#E6DFD0] mb-4" />
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-2">
+              <div className="h-3 w-32 bg-[#E6DFD0]" />
+              <div className="h-10 w-64 sm:w-80 bg-[#E6DFD0]" />
             </div>
-          ))}
+            <div className="h-8 w-36 bg-[#E6DFD0]" />
+          </div>
         </div>
-      </div>
+
+        {/* Sidebar + Grid Skeleton Layout */}
+        <div className="flex flex-col md:flex-row gap-8 lg:gap-12 items-start">
+          {/* Sidebar Skeleton */}
+          <div className="hidden md:flex flex-col w-64 lg:w-72 gap-6 flex-shrink-0">
+            <div className="h-12 bg-[#E6DFD0]/60 border border-[#DDD5C5]" />
+            <div className="h-28 bg-[#E6DFD0]/40 border border-[#DDD5C5]" />
+            <div className="h-28 bg-[#E6DFD0]/40 border border-[#DDD5C5]" />
+          </div>
+
+          {/* Grid Skeleton (3 columns matching CatalogueCard) */}
+          <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <CatalogueCardSkeleton key={i} />
+            ))}
+          </div>
+        </div>
+      </Container>
     </div>
   );
 }
 
 export default function CollectionPage({ params, searchParams }) {
   return (
-    <main className="min-h-screen bg-[#F7F3EC]">
+    <div className="min-h-screen bg-[#F7F3EC]">
       <Suspense fallback={<CollectionSkeleton />}>
         <CollectionFetcher params={params} searchParams={searchParams} />
       </Suspense>
-    </main>
+    </div>
   );
 }

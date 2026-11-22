@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import SearchPalette from "./SearchPalette";
 import PlateCaption from "@/components/ui/PlateCaption";
+import Container from "@/components/ui/Container";
 
 /**
  * Header ("The Catalogue")
@@ -24,6 +26,7 @@ export default function Header({
   totalProductsCount = 0,
   featuredProducts = [],
 }) {
+  const pathname = usePathname();
   const { data: session, status } = useSession();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -32,6 +35,12 @@ export default function Header({
   const [mounted, setMounted] = useState(false);
 
   const menuTimeoutRef = useRef(null);
+
+  const isNavActive = (href) => {
+    if (!pathname) return false;
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(href + "/");
+  };
 
   // Cart & Wishlist Stores
   const cartItems = useCartStore((state) => state.items);
@@ -114,7 +123,7 @@ export default function Header({
           isScrolled ? "h-16 shadow-xs" : "h-14 lg:h-[72px]"
         }`}
       >
-        <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-8 lg:px-16 flex items-center justify-between">
+        <Container as="div" className="h-full flex items-center justify-between">
           
           {/* Zone 1: Mobile Hamburger & Left Desktop Wordmark */}
           <div className="flex items-center gap-4 flex-1">
@@ -148,7 +157,9 @@ export default function Header({
           >
             {/* Mega Menu Trigger: SHOP */}
             <div
-              className="relative py-6"
+              className={`relative py-6 ${
+                isNavActive("/all-products") ? "border-b-2 border-[#16130F] text-[#16130F]" : ""
+              }`}
               onMouseEnter={() => handleMouseEnter("shop")}
               onMouseLeave={handleMouseLeave}
             >
@@ -172,18 +183,24 @@ export default function Header({
               </button>
             </div>
 
-            {/* Link: COLLECTIONS */}
+            {/* Link: COLLECTIONS (G-5: Active State) */}
             <Link
               href="/collections"
-              className="hover:text-[#7F5F33] uppercase transition-colors py-6 focus-visible:outline-2 focus-visible:outline-[#16130F]"
+              aria-current={isNavActive("/collections") ? "page" : undefined}
+              className={`hover:text-[#7F5F33] uppercase transition-colors py-6 focus-visible:outline-2 focus-visible:outline-[#16130F] ${
+                isNavActive("/collections") ? "border-b-2 border-[#16130F] text-[#16130F]" : ""
+              }`}
             >
               COLLECTIONS
             </Link>
 
-            {/* Link: THE DROP */}
+            {/* Link: THE DROP (G-5: Active State) */}
             <Link
               href="/all-products"
-              className="hover:text-[#7F5F33] uppercase transition-colors py-6 flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#16130F]"
+              aria-current={pathname === "/all-products" ? "page" : undefined}
+              className={`hover:text-[#7F5F33] uppercase transition-colors py-6 flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#16130F] ${
+                pathname === "/all-products" ? "border-b-2 border-[#16130F] text-[#16130F]" : ""
+              }`}
             >
               <span>THE DROP</span>
               <span className="w-1.5 h-1.5 rounded-full bg-[#1F6B4A]" />
@@ -197,9 +214,9 @@ export default function Header({
               OUR STORY
             </Link>
 
-            {/* Link: CONTACT */}
+            {/* Link: DIRECTORY */}
             <Link
-              href="/all-products"
+              href="/collections"
               className="hover:text-[#7F5F33] uppercase transition-colors py-6 focus-visible:outline-2 focus-visible:outline-[#16130F]"
             >
               DIRECTORY
@@ -228,7 +245,7 @@ export default function Header({
               </svg>
             </button>
 
-            {/* Wishlist Icon with Dynamic Badge */}
+            {/* Wishlist Icon with Dynamic Animated Badge (Spec H-3) */}
             <Link
               href="/wishlist"
               aria-label={`Wishlist, ${wishlistCount} items`}
@@ -244,7 +261,11 @@ export default function Header({
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
               </svg>
               {wishlistCount > 0 && (
-                <span className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 bg-[#16130F] text-[#F7F3EC] text-[10px] font-mono font-semibold flex items-center justify-center leading-none border border-[#F7F3EC]">
+                <span
+                  key={`wishlist-badge-${wishlistCount}`}
+                  aria-live="polite"
+                  className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 bg-[#16130F] text-[#F7F3EC] text-[10px] font-mono font-semibold flex items-center justify-center leading-none border border-[#F7F3EC] transition-transform duration-200 animate-in zoom-in-75"
+                >
                   {wishlistCount}
                 </span>
               )}
@@ -279,7 +300,7 @@ export default function Header({
               )}
             </Link>
 
-            {/* Cart / Shopping Bag with Dynamic Counter */}
+            {/* Cart / Shopping Bag with Dynamic Animated Counter (Spec H-3) */}
             <button
               type="button"
               onClick={toggleCart}
@@ -298,28 +319,43 @@ export default function Header({
                 <path d="M16 10a4 4 0 0 1-8 0" />
               </svg>
               {cartCount > 0 && (
-                <span className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 bg-[#16130F] text-[#F7F3EC] text-[10px] font-mono font-semibold flex items-center justify-center leading-none border border-[#F7F3EC]">
+                <span
+                  key={`cart-badge-${cartCount}`}
+                  aria-live="polite"
+                  className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 bg-[#16130F] text-[#F7F3EC] text-[10px] font-mono font-semibold flex items-center justify-center leading-none border border-[#F7F3EC] transition-transform duration-200 animate-in zoom-in-75"
+                >
                   {cartCount}
                 </span>
               )}
             </button>
           </div>
 
-        </div>
+        </Container>
 
-        {/* Mega Menu Panel (Spec §5.1 & §5.5) */}
+        {/* Mega Menu Scrim Backdrop (Spec H-4) */}
+        {activeMenu === "shop" && (
+          <div
+            className={`fixed inset-0 bg-[#16130F]/25 backdrop-blur-[2px] z-40 transition-opacity duration-200 ${
+              isScrolled ? "top-16" : "top-14 lg:top-[72px]"
+            }`}
+            onClick={() => setActiveMenu(null)}
+            aria-hidden="true"
+          />
+        )}
+
+        {/* Mega Menu Panel (Spec §5.1, §5.5 & H-4) */}
         {activeMenu === "shop" && (
           <div
             className="absolute top-full left-0 w-full bg-white border-b border-[#DDD5C5] shadow-2xl transition-all duration-200 z-50 animate-in fade-in slide-in-from-top-1"
             onMouseEnter={() => handleMouseEnter("shop")}
             onMouseLeave={handleMouseLeave}
           >
-            <div className="max-w-[1240px] mx-auto py-10 px-6 sm:px-10 lg:px-12 grid grid-cols-12 gap-8 items-start">
+            <Container className="py-10 grid grid-cols-12 gap-8 items-start">
               
-              {/* Col A (3/12): Curated Categories */}
+              {/* Col A (3/12): Curated Categories - G-4: Clean without Roman numerals */}
               <div className="col-span-3 border-r border-[#DDD5C5]/70 pr-6">
                 <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#7F5F33] font-semibold block mb-4">
-                  I. Departments
+                  Departments
                 </span>
                 <ul className="space-y-2.5 text-[14px] font-sans">
                   <li>
@@ -355,10 +391,10 @@ export default function Header({
                 </ul>
               </div>
 
-              {/* Col B (3/12): Shop by Budget & Gifting */}
+              {/* Col B (3/12): Shop by Budget & Gifting - G-4: Clean without Roman numerals */}
               <div className="col-span-3 border-r border-[#DDD5C5]/70 pr-6">
                 <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#7F5F33] font-semibold block mb-4">
-                  II. By Budget
+                  By Budget
                 </span>
                 <ul className="space-y-2.5 text-[14px] font-sans text-[#4F4A42]">
                   <li>
@@ -431,7 +467,7 @@ export default function Header({
                 </div>
               </div>
 
-            </div>
+            </Container>
           </div>
         )}
       </header>

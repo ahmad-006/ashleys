@@ -4,6 +4,7 @@ import DoubleRuleFrame from "@/components/ui/DoubleRuleFrame";
 import PlateCaption from "@/components/ui/PlateCaption";
 import Button from "@/components/ui/Button";
 import ProvenanceMap from "@/components/brand/ProvenanceMap";
+import Container from "@/components/ui/Container";
 
 /**
  * OurStory ("IX. Our Story")
@@ -15,7 +16,7 @@ import ProvenanceMap from "@/components/brand/ProvenanceMap";
 export default function OurStory() {
   return (
     <section id="story" className="w-full bg-[#F7F3EC] py-16 sm:py-20 lg:py-28 border-b border-[#DDD5C5]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16">
+      <Container>
         
         {/* Section Header */}
         <SectionHeader
@@ -96,7 +97,7 @@ export default function OurStory() {
         {/* Interactive Provenance Map: Alexandria -> Swat -> Gujranwala -> Lahore */}
         <ProvenanceMap />
 
-      </div>
+      </Container>
     </section>
   );
 }

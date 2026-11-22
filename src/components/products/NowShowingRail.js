@@ -3,6 +3,7 @@
 import { useRef, useState, useEffect } from "react";
 import SectionHeader from "@/components/ui/SectionHeader";
 import CatalogueCard from "@/components/products/CatalogueCard";
+import Container from "@/components/ui/Container";
 
 /**
  * NowShowingRail ("II. Now Showing")
@@ -117,7 +118,7 @@ export default function NowShowingRail({
 
   return (
     <section className="w-full bg-[#EFE9DE] py-16 sm:py-20 lg:py-24 border-b border-[#DDD5C5]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16">
+      <Container>
         
         {/* Section Header with Arrows */}
         <div className="flex flex-col md:flex-row md:items-baseline md:justify-between gap-4 mb-8 sm:mb-12">
@@ -186,7 +187,7 @@ export default function NowShowingRail({
           />
         </div>
 
-      </div>
+      </Container>
     </section>
   );
 }

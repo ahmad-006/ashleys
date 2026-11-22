@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import Button from "@/components/ui/Button";
 import PlateCaption from "@/components/ui/PlateCaption";
 import DoubleRuleFrame from "@/components/ui/DoubleRuleFrame";
+import Container from "@/components/ui/Container";
 
 /**
  * CatalogueHero ("The Current Drop")
@@ -27,6 +28,7 @@ export default function CatalogueHero({
   totalPieces = 120,
   remainingPieces = 38,
 }) {
+  const [mounted, setMounted] = useState(false);
   const [timeLeft, setTimeLeft] = useState({
     days: "02",
     hours: "14",
@@ -36,6 +38,7 @@ export default function CatalogueHero({
 
   // Client-side drop countdown with seconds ticking
   useEffect(() => {
+    setMounted(true);
     const calculateTime = () => {
       const difference = +new Date(dropEndsAt) - +new Date();
       if (difference > 0) {
@@ -55,8 +58,8 @@ export default function CatalogueHero({
   const stockPercentage = Math.round((remainingPieces / totalPieces) * 100);
 
   return (
-    <section className="relative w-full bg-[#F7F3EC] border-b border-[#DDD5C5] overflow-hidden">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 py-6 sm:py-8 lg:py-10 xl:py-12">
+    <section className="relative w-full bg-[#F7F3EC] border-b border-[#DDD5C5] overflow-x-clip">
+      <Container className="py-6 sm:py-8 lg:py-10 xl:py-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           
           {/* Left Column: 5 Cols Text & CTAs centered against hero plate */}
@@ -104,7 +107,15 @@ export default function CatalogueHero({
                 <div className="flex items-center gap-1.5">
                   <span className="text-[#B08D4F]">⏳</span>
                   <span>
-                    Closes in <strong className="text-[#16130F] font-semibold">{timeLeft.days}d {timeLeft.hours}h {timeLeft.minutes}m {timeLeft.seconds}s</strong>
+                    Closes in{" "}
+                    <strong
+                      className="text-[#16130F] font-semibold font-mono tabular-nums"
+                      suppressHydrationWarning
+                    >
+                      {mounted
+                        ? `${timeLeft.days}d ${timeLeft.hours}h ${timeLeft.minutes}m ${timeLeft.seconds}s`
+                        : "02d 14h 09m 42s"}
+                    </strong>
                   </span>
                 </div>
               </div>
@@ -144,8 +155,8 @@ export default function CatalogueHero({
                 </div>
               </DoubleRuleFrame>
 
-              {/* Overlapping 3:4 Detail Shot (Reveals macro weave on hover) */}
-              <div className="hidden sm:block absolute -bottom-8 -right-6 lg:-bottom-10 lg:-right-8 w-44 sm:w-52 md:w-56 aspect-[3/4] bg-[#EFE9DE] border-4 border-[#F7F3EC] shadow-2xl z-30 overflow-hidden transition-all duration-500 group-hover/hero:translate-x-2 group-hover/hero:-translate-y-2 group-hover/hero:border-[#B08D4F]">
+              {/* Overlapping 3:4 Detail Shot (Spec HE-1: Constrained within grid, no container overflow) */}
+              <div className="hidden sm:block absolute -bottom-6 -right-2 sm:-right-4 lg:-right-3 w-40 sm:w-48 md:w-52 aspect-[3/4] bg-[#EFE9DE] border-4 border-[#F7F3EC] shadow-2xl z-30 overflow-hidden transition-all duration-500 group-hover/hero:translate-x-1 group-hover/hero:-translate-y-1 group-hover/hero:border-[#B08D4F]">
                 <Image
                   src={detailImageUrl}
                   alt="Detail close-up"
@@ -167,7 +178,7 @@ export default function CatalogueHero({
           </div>
 
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

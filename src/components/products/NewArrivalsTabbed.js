@@ -4,6 +4,7 @@ import { useState } from "react";
 import SectionHeader from "@/components/ui/SectionHeader";
 import CatalogueCard from "@/components/products/CatalogueCard";
 import Button from "@/components/ui/Button";
+import Container from "@/components/ui/Container";
 
 /**
  * NewArrivalsTabbed ("VI. New Arrivals")
@@ -143,7 +144,7 @@ export default function NewArrivalsTabbed({ products = [] }) {
 
   return (
     <section className="w-full bg-[#EFE9DE] py-16 sm:py-20 lg:py-24 border-b border-[#DDD5C5]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16">
+      <Container>
         
         {/* Section Header */}
         <SectionHeader
@@ -199,7 +200,7 @@ export default function NewArrivalsTabbed({ products = [] }) {
           </Button>
         </div>
 
-      </div>
+      </Container>
     </section>
   );
 }

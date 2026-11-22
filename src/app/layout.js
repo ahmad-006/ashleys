@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import "./globals.css";
 import { Cormorant_Garamond, Inter } from 'next/font/google';
 import { Toaster } from 'sonner';
@@ -58,13 +59,14 @@ export default async function RootLayout({ children }) {
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`h-full scroll-smooth ${cormorant.variable} ${inter.variable}`}
     >
       <body className="min-h-full flex flex-col font-sans antialiased bg-[#F7F3EC] text-[#16130F]" suppressHydrationWarning>
-        {/* WCAG 2.2 AA Skip Link */}
+        {/* WCAG 2.2 AA Skip Link (Spec G-6) */}
         <a 
-          href="#main-content" 
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 z-[9999] px-4 py-2.5 bg-[#16130F] text-[#F7F3EC] text-xs font-sans tracking-[0.15em] uppercase border border-[#B08D4F] shadow-lg"
+          href="#content" 
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 z-[9999] px-4 py-2.5 bg-[#16130F] text-[#F7F3EC] text-xs font-sans tracking-[0.15em] uppercase border border-[#B08D4F] shadow-lg outline-none focus:ring-2 focus:ring-[#16130F] focus:ring-offset-2 focus:ring-offset-[#F7F3EC]"
         >
           Skip to main content
         </a>
@@ -86,8 +88,10 @@ export default async function RootLayout({ children }) {
             }} 
           />
           <AnnouncementBar />
-          <Header categories={categories} totalProductsCount={totalProductsCount} featuredProducts={featuredProducts} />
-          <main id="main-content" className="flex-1 w-full">{children}</main>
+          <Suspense fallback={<div className="h-[63px] bg-[#FDFBF7] border-b border-[#DDD5C5]" />}>
+            <Header categories={categories} totalProductsCount={totalProductsCount} featuredProducts={featuredProducts} />
+          </Suspense>
+          <main id="content" className="flex-1 w-full">{children}</main>
           <CatalogueFooter />
         </ClientProviders>
       </body>

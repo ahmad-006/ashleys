@@ -1,3 +1,5 @@
+import Container from "@/components/ui/Container";
+
 /**
  * AssuranceStrip
  * Spec §5.3: 64px high, bg --paper, top/bottom hairlines.
@@ -51,7 +53,7 @@ export default function AssuranceStrip() {
 
   return (
     <div className="w-full bg-[#F7F3EC] border-b border-[#DDD5C5]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16">
+      <Container>
         <div className="flex items-center justify-between overflow-x-auto scrollbar-hide py-4 lg:py-0 lg:h-16 gap-6 sm:gap-8 divide-x divide-[#DDD5C5]">
           {items.map((item, idx) => (
             <div
@@ -72,7 +74,7 @@ export default function AssuranceStrip() {
             </div>
           ))}
         </div>
-      </div>
+      </Container>
     </div>
   );
 }

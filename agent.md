@@ -1,149 +1,160 @@
-# Ashley's Redesign Master Plan — "The Catalogue"
+# Ashley's Redesign Master Plan — "Keep / Fix / Perfect" Specification
 
 **Repository:** `/home/ahmad/Code/ashleys`  
 **Active Redesign Branch:** `redesign`  
-**Original UI Fallback Branch:** `original-ui` (restore anytime via `git checkout original-ui`)  
+**Baseline / Fallback Branches:** `main` and `original-ui` (untouched baseline at commit `486b488`)  
 **Design Concept:** Collector's Catalogue / Auction-House Lot Book for the Web  
 **Primary Currency / Market:** PKR ("Rs"), Pakistan-First Luxury & Heritage  
-**Master Spec Source:** `/home/ahmad/Downloads/ashleys-homepage-redesign-plan.md`  
+**Master Audit Spec:** `/home/ahmad/Downloads/ui-audit-keep-fix-perfect-spec.md`  
 
 ---
 
-## 1. Design DNA & Signature Devices
-1. **Lot Numbers (`No. 042`)**: Small tabular numerals in `--ink-3` on every card, spotlight, and PDP.
-2. **Plates**: Museum plate captions (`Plate III — Leather Goods, Autumn Drop`) beneath featured imagery.
-3. **Roman-Numeral Section Marks**: `I.`, `II.`, `III.` in brass with thin hairlines (`[brass numeral I.] [thin brass rule ────→] [H2] [right-aligned "View all →"]`).
-4. **Double-Rule Frames**: 1px ink line + offset 1px brass line (4px offset) framing hero plates, spotlight, and newsletter.
-5. **Stock Meters**: Thin 2px progress bar + live text (`38 of 120 remaining`, `Only 3 left`) driven by real inventory counts.
-6. **The Vault**: An atmospheric, dark deep-forest-green (`--forest: #1D2A24`) section mid-page holding the rarest/low-stock pieces.
-7. **Drop Clock**: Countdown to the next drop in hero and announcement bar.
-8. **Sharp Luxury Geometry**: **0px border-radius** on cards, buttons, and images (classic bookbinding look), 2px on inputs, pill only for chips.
-9. **Zero Fake Data Rule**: Sections automatically hide themselves if real data is missing (The Vault hides if <3 pieces; Voices hides if <6 reviews; Drop Clock hides if no drop is scheduled).
+## ⚠️ MANDATORY AGENT OPERATING PROTOCOL
+
+1. **ONE PHASE AT A TIME**:
+   - The agent MUST NOT execute multiple phases in a single turn.
+   - The agent MUST execute only the active phase.
+2. **STOP AND WAIT FOR APPROVAL**:
+   - At the completion of each phase, the agent MUST STOP and NOT make any changes for subsequent phases.
+   - The agent MUST report a detailed summary of everything completed in that phase, provide concrete verification instructions (commands, URLs, browser checks), and explicitly **wait for user approval** before advancing.
+3. **REGRESSION GUARDS (K1–K17)**:
+   - All 17 KEEP items from §2 of the spec must remain intact throughout all phases. No previous wins may be broken.
+4. **OUT-OF-SCOPE BOUNDARIES**:
+   - Zero database modifications. The PostgreSQL/Neon database is read-only.
+   - All UI components must be data-agnostic (gracefully handling missing images, extreme prices, empty reviews, and long titles).
+5. **TOKENS ONLY**:
+   - Zero raw hex or pixel values outside the token definitions in `globals.css`.
 
 ---
 
-## 2. Design Tokens (Single Source of Truth)
-
-```css
-:root {
-  /* Paper & Ink */
-  --paper:       #F7F3EC;   /* page dominant canvas (70%) */
-  --paper-2:     #EFE9DE;   /* alt sections, image backdrops */
-  --paper-3:     #E6DFD0;   /* skeleton shimmer, pressed */
-  --white:       #FFFFFF;   /* cards on paper-2, menus, drawers */
-  --ink:         #16130F;   /* text + primary button (20%) */
-  --ink-2:       #4F4A42;   /* secondary text (≥7:1 on --paper) */
-  --ink-3:       #675F54;   /* tertiary text, lot numbers (≥5:1 on --paper) */
-  --line:        #DDD5C5;   /* hairlines */
-  --line-strong: #BFB59F;
-
-  /* Signature Accents */
-  --forest:      #1D2A24;   /* The Vault / footer / dark bands (7%) */
-  --forest-2:    #26362E;
-  --brass:       #B08D4F;   /* ornaments, rules, numerals ON DARK (3%) */
-  --brass-text:  #7F5F33;   /* brass text on paper (≥4.6:1 WCAG AA) */
-  --brass-soft:  #EADFC8;
-
-  /* Status */
-  --sale:        #A8231B;
-  --sale-bg:     #F9E6E3;
-  --low:         #7A4F00;
-  --low-bg:      #FBEFD3;
-  --ok:          #1F6B4A;
-  --ok-bg:       #E1F0E7;
-  --focus:       #16130F;
-
-  /* Scrims & Shadows */
-  --scrim-hero:   linear-gradient(90deg, rgba(22,19,15,.60) 0%, rgba(22,19,15,.28) 42%, rgba(22,19,15,0) 70%);
-  --scrim-tile:   linear-gradient(to top, rgba(22,19,15,.74) 0%, rgba(22,19,15,0) 58%);
-  --shadow-menu:   0 24px 56px rgba(22,19,15,.14);
-  --shadow-drawer: -16px 0 48px rgba(22,19,15,.16);
-}
-```
+## The 17 Inviolable KEEP Regression Guards (K1–K17)
+- **K1**: Hero plate + text column must fit comfortably above the fold at 1366×768 desktop.
+- **K2**: Section header pattern: Roman numeral prefix + fine rule + Serif H2 + right action link.
+- **K3**: ~63px sticky header with wordmark on the 64px gutter, all-caps nav, and live green dot on *THE DROP*.
+- **K4**: Announcement bar with rotating messages + dismiss ✕.
+- **K5**: Product card anatomy (lot chip, wishlist heart, hover quick-add bar, material line, compare-at pricing, reserved text rows).
+- **K6**: Carousel arrows with disabled states at scroll boundaries.
+- **K7**: *The Vault* dark section with hover double brass frame.
+- **K8**: Materials marquee ticker.
+- **K9**: Four brand pillars + honest metrics stat band.
+- **K10**: Voices consensus card + review cards with source chips.
+- **K11**: Forest newsletter band with inward double-rule frame.
+- **K12**: Forest 4-column footer with ghost wordmark.
+- **K13**: Clean RESTful route slugs (`/collections/[slug]`, `/product/[slug]`).
+- **K14**: Skeleton loading concept.
+- **K15**: Full-width 52px+ Add-to-bag button with price integrated inside.
+- **K16**: Plain-language functional labels (*Track Order*, *Terms of Sale*, *Wishlist*).
+- **K17**: Inward double-rule frame on hero plate and PDP gallery.
 
 ---
 
-## 3. Typography Scale (Two Families Only)
-* **Display Serif**: *Cormorant Garamond* (or *Newsreader* / *Playfair Display*)
-  * Hero H1: 76px / 76px (desktop) → 44px / 46px (mobile)
-  * H2 Sections: 48px / 52px (desktop) → 34px / 38px (mobile)
-  * H3 Tiles/Cards: 30px / 34px (desktop) → 24px / 28px (mobile)
-  * Roman Numeral Marks: Display Italic 20px in `--brass-text`
-* **UI Sans**: *Inter*
-  * Eyebrow: 12px / 16px uppercase, 0.14em tracking, weight 600
-  * Body L: 18px / 30px, weight 400
-  * Body: 16px / 26px, weight 400
-  * Card Title: 15px / 20px sentence case, 2-line clamp, weight 500
-  * Price & Lot Numbers: 16px / 22px tabular numerals, weight 600
-  * Plate Caption: 13px / 18px in `--ink-3`
-  * Badge Micro: 11px / 14px uppercase, 0.08em tracking, weight 600
+## Master Phase-by-Phase Plan
+
+### 📋 Phase 0: Recon, Issue Mapping & Baseline Capture
+- **Objective**: Complete all reconnaissance without touching any application code.
+- **Tasks**:
+  1. Create `docs/ui-recon.md` mapping every audit issue ID (§3–§11: G-1..G-7, H-1..H-5, HE-1..HE-6, AM-1..AM-2, IX-1..IX-4, PC-1..PC-5, RL-1, VT-1..VT-6, ST-1..ST-2, VS-1..VS-3, NL-1..NL-2, FT-1..FT-6, CP-1..CP-5, PL-1..PL-12, LD-1..LD-4, PD-1..PD-20) to exact file paths and component names.
+  2. Capture visual baseline screenshots across viewports (`390`, `768`, `1024`, `1366`, `1440px`) and store in `qa/baseline/`.
+  3. Triage G-1 Next.js dev overlay issues (countdown hydration mismatch, smooth-scroll on `html`, params unwrap in Suspense).
+- **Verification**: `docs/ui-recon.md` exists and is complete; `qa/baseline/` contains baseline screenshots for regression testing.
+- **Gate**: Stop and wait for user approval before starting Phase 1.
 
 ---
 
-## 4. Master 7-Phase Execution Plan
-
-### 🏛️ Phase 1: Design Tokens, Typography & Foundations (S1)
-- [ ] Update `src/app/globals.css` with the complete "The Catalogue" token set.
-- [ ] Configure *Cormorant Garamond* & *Inter* via `next/font/google` with tabular numbers.
-- [ ] Implement global double-ring `:focus-visible` (2px ink + 2px paper).
-- [ ] Add accessible skip-to-content link `<a href="#main-content">` and `id="main-content"` on `<main>`.
-- [ ] Build `/dev/styleguide` page (dev-only) showing all tokens, typography, and contrast.
-- [ ] Code analysis, lint, and visual verification.
-
-### 🧩 Phase 2: Core Components & Shared Primitives (S5 + S6)
-- [ ] `DoubleRuleFrame.js`: 1px ink + offset 1px brass frame with 4px offset.
-- [ ] `SectionHeader.js`: Brass Roman numeral (`I.`, `II.`) + expanding brass rule + serif H2 + "View all →".
-- [ ] `StockMeter.js`: 2px track with ink/brass fill and accessible `role="progressbar"`.
-- [ ] `PlateCaption.js`: `Plate {Roman} — {Caption}` in 13px `--ink-3`.
-- [ ] `Button.js`: 0px radius, 52/44/36px heights (Primary, Secondary, Tertiary, Light/Brass).
-- [ ] `Badge.js`: Single badge priority (*Sold out > Sale > Low stock > New*) with backdrop `rgba(247,243,236,.92)`.
-- [ ] `CatalogueCard.js`: Lot number (`No. 042`), 4:5 image, desktop hover bar (44px), mobile 44px "+", stock meter, tabular pricing.
-- [ ] Mount global `Toaster` from `sonner` in `layout.js` styled for luxury feedback.
-- [ ] Code analysis, lint, and visual verification.
-
-### 🧭 Phase 3: Announcement Bar, Header, Search & Navigation (S2)
-- [ ] `AnnouncementBar.js`: 36px non-sticky bar with rotating messages (free shipping + next drop countdown) and 7-day dismiss memory.
-- [ ] `Header.js`: Exact 72px desktop / 56px mobile sticky chrome, shrinking to 64px on 80px scroll.
-- [ ] Pure Display Serif wordmark (30px) without sub-logo tagline clutter.
-- [ ] Static SSR Account Icon (zero layout pop-in or skeleton flicker).
-- [ ] Dynamic Wishlist & Cart badge counters (18px circle, 11px/600 text, instant optimistic updates).
-- [ ] Mega Menu: 120ms hover intent open delay, 200ms close grace, `Esc` keyboard dismissal, 3-zone disclosure layout.
-- [ ] Full-width Search Overlay: Combobox pattern with keyboard navigation (↑/↓/Enter) and thumbnail grouped results.
-- [ ] Mobile Navigation Drawer: Full-height 88vw drawer from left.
-- [ ] Code analysis, lint, and visual verification.
-
-### 🌟 Phase 4: Hero, Assurance Strip & The Index (S3 + S4)
-- [ ] `CatalogueHero.js`: Layered collage with main 4:5 plate in double-rule frame, overlapping 3:4 detail shot, real H1 "Quality worth *finding.*", dual CTAs, live drop meter.
-- [ ] `AssuranceStrip.js`: 64px bar with 4 core trust pillars and divider rules.
-- [ ] `TheIndex.js`: Asymmetric editorial collections grid (large 2-row card on left, 2×2 grid on right with Roman numeral marks and Plate captions).
-- [ ] Code analysis, lint, and visual verification.
-
-### 📦 Phase 5: Drops Rail, Spotlight & The Vault (S5 + S6)
-- [ ] `NowShowingRail.js`: Scroll-snap carousel of `CatalogueCard`s with custom scroll position line.
-- [ ] `FindOfTheWeek.js` (Spotlight): Museum label layout, double-rule frame, pulsing brass hotspots with popovers, specification table.
-- [ ] `TheVault.js`: Deep forest-green dark section (`#1D2A24`), radial vignette, 3 rare pieces, brass stock meters (`Only 3 left`). Auto-hide if <3 items.
-- [ ] Code analysis, lint, and visual verification.
-
-### 🏷️ Phase 6: Budget Plates, Tabbed New Arrivals & Social Proof (S7 + S8)
-- [ ] `ShopByBudget.js`: 3 price plates with collage thumbnails + gift guide chips.
-- [ ] `NewArrivalsTabbed.js`: Category tablist with crossfade transitions, 4×2 grid.
-- [ ] `AshleysStandard.js`: 3 numbered pillars (`01`, `02`, `03`) + verified proof counters.
-- [ ] `VoicesReviews.js`: 4.8 aggregate rating + verified buyer review cards (auto-hides if <6 reviews).
-- [ ] `OurStory.js`: Portrait photo with double-rule frame + founder note + signature.
-- [ ] Code analysis, lint, and visual verification.
-
-### 📬 Phase 7: Drop List Newsletter, Forest Footer & Full Assembly (S9 + S10)
-- [ ] `DropListNewsletter.js`: Deep forest-green band with double-rule brass frame, 52px input, brass join button, inline status.
-- [ ] `CatalogueFooter.js`: 4-column layout, legal links, payment marks, 20vw clipped brand watermark.
-- [ ] Assemble full homepage in `src/app/page.js`.
-- [ ] Comprehensive responsive verification (360px, 768px, 1024px, 1440px).
-- [ ] Code analysis, lint, textbook standards check, and production build verification (`npm run build`).
+### 🏛️ Phase 1: Foundations, Global Primitives & Chrome Fixes
+- **Objective**: Fix dev overlay errors, establish the global `<Container>` primitive, clean up numbering, and polish header chrome.
+- **Tasks**:
+  1. **G-1**: Fix Next.js dev overlay issues (add `data-scroll-behavior="smooth"` to `<html>` in `src/app/layout.js`; ensure countdown renders client-only without hydration mismatch).
+  2. **G-2**: Implement `<Container>` primitive enforcing identical 64px gutters (`max-w-[1440px] px-4 sm:px-8 lg:px-16`) across all pages, frames, headers, footers, and skeletons.
+  3. **G-4**: Numbering hygiene: Remove Roman numerals from mega menu columns and footer columns (reserve Roman numerals strictly for Home section headers and plate captions).
+  4. **G-6**: Add accessible skip-to-content link `<a href="#content">` as first focusable element; add `id="content"` on `<main>`.
+  5. **H-3**: Implement dynamic wishlist and cart badge counters on header icons with pop animation and `aria-live="polite"`.
+  6. **H-4**: Mega menu perfection: add scrim backdrop (`rgba(22, 19, 15, 0.25)` with `backdrop-blur-[2px]`), lock inside `<Container>`, handle `Esc` dismissal and 120ms/200ms hover intent.
+  7. **G-5**: Active nav state with `aria-current="page"` and visible 1px underline.
+- **Verification**: Zero Next.js overlay warnings on Home; header badges display live counts; mega menu aligns to 64px gutter with backdrop scrim; skip link functions on Tab.
+- **Gate**: Stop and wait for user approval before starting Phase 2.
 
 ---
 
-## 5. Phase Verification Protocol
-After every phase:
-1. **Analyze Code**: Check for adherence to textbook coding standards, clean separation of concerns, and zero raw hex values outside tokens.
-2. **Typecheck & Lint**: Ensure no syntax or runtime errors.
-3. **Visual Verification**: Verify rendering, contrast, responsiveness, and interaction.
-4. **Fix Immediate Findings**: Resolve any defects before proceeding to the subsequent phase.
+### 🧩 Phase 2: Single-Source Core Components
+- **Objective**: Eliminate duplicate components and unify cards, badges, stock meters, and buttons.
+- **Tasks**:
+  1. **PC-1 & PC-2**: Perfect single-source `CatalogueCard.js`: single stock rule (if remaining ≤ 10, display 2px `StockMeter` bar + "Only X remaining"; never duplicate badge + text line); lot chip; tabular pricing; 4:5 image ratio; 44px hover quick-add.
+  2. **Badge.js**: Single badge priority resolver (*Sold out > Sale > Low stock > New*); add outlined brass chip variant for dark surfaces (VT-1).
+  3. **StockMeter.js**: 2px progress bar with accessible `role="progressbar"`.
+  4. **Button.js & PriceBlock.js**: Standardized luxury buttons (52px, 44px, 36px) with 0px radius; tabular price formatter with "Rs" format.
+  5. **Accordion.js**: Keyboard-accessible ARIA accordion with smooth height transition.
+  6. **Skeleton Set**: Unified skeletons for card, banner, tile, and product details with matching aspect ratios.
+- **Verification**: Run component unit test / dev review; verify zero duplicate card implementations across Home, Listing, and PDP.
+- **Gate**: Stop and wait for user approval before starting Phase 3.
+
+---
+
+### 🌟 Phase 3: Homepage Detail Polish
+- **Objective**: Apply precision fixes to all homepage sections while protecting K1–K17.
+- **Tasks**:
+  1. **HE-1 & HE-2**: Fix hero detail overlay margin so it never overflows the `<Container>` or causes horizontal scrollbar; enforce 4:5 plate ratio with `overflow-x: clip`.
+  2. **AM-1 & AM-2**: Update `MaterialsMarquee.js` with edge fade mask (`mask-image: linear-gradient`) and accessible play/pause toggle button (`prefers-reduced-motion` compliant).
+  3. **IX-1 to IX-4**: Unify The Index collection tiles with shared `CollectionTile`; deepen scrim gradient for contrast on bright photos.
+  4. **RL-1**: Ensure Now Showing rail first card aligns to 64px gutter; arrows disable at scroll boundaries.
+  5. **VT-1 to VT-6**: Update The Vault cards to use outlined brass badges (VT-1); verify double brass frame on hover.
+  6. **FT-1 to FT-6**: Footer polish: replace inert non-link items with correct semantics/cursor; format payment badges; style legal links.
+- **Verification**: Homepage audited at 1366×768 (Firefox) and 390px mobile; 0 horizontal scroll; hero fold intact; marquee pausable; Vault badges brass.
+- **Gate**: Stop and wait for user approval before starting Phase 4.
+
+---
+
+### 🗂️ Phase 4: Collections Index Page (`/collections`)
+- **Objective**: Perfect the `/collections` page and resolve skeleton layout shifts.
+- **Tasks**:
+  1. **CP-1**: Skeletons match final grid geometry 1:1 (CLS ≤ 0.05).
+  2. **CP-2**: Add page header with breadcrumbs (`Home / Collections`), serif H1, and collection count.
+  3. **CP-3**: Implement orphan tile layout algorithm `layoutTiles(count, cols)` so odd/orphan tiles gracefully span full width or 2 columns instead of leaving awkward gaps.
+  4. **CP-4**: Wire up unified `CollectionTile` component across the entire page.
+- **Verification**: Navigate to `/collections`; verify skeleton matches loaded grid; verify orphan tiles expand cleanly; check responsive layout on mobile/tablet.
+- **Gate**: Stop and wait for user approval before starting Phase 5.
+
+---
+
+### 🛍️ Phase 5: Listing Page / PLP (`/collections/[slug]`) — [COMPLETED & VERIFIED]
+- **Objective**: Fix the cut-off filter sidebar, implement sticky toolbar, dual slider, and active filter chips.
+- **Status**: Completed, verified with automated tests & headless Chrome screenshots. Awaiting user approval to proceed to Phase 6.
+- **Tasks**:
+  1. **PL-4 & PL-5**: Fix cut-off filter sidebar: set `position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow-y: auto`; group filter categories into collapsible accordions.
+  2. **PL-6**: Implement dual-handle min/max price range slider with numeric inputs.
+  3. **PL-1 & PL-2**: Listing toolbar with breadcrumbs, collection title, total item count, and accessible sort dropdown.
+  4. **PL-3**: Active filter chips above grid with individual remove ✕ and "Clear all" button.
+  5. **PL-9**: Accessible mobile filter drawer (<1024px) with count badge, sticky footer with "View X Results" button.
+  6. **PL-10 & PL-12**: Replace custom listing cards with single-source `CatalogueCard`; match listing skeleton layout 1:1.
+- **Verification**: Test filters at 1366×768 and mobile; scroll down and ensure all filter options are fully reachable without getting cut off; test price slider and chip removal.
+- **Gate**: Stop and wait for user approval before starting Phase 6.
+
+---
+
+### 💎 Phase 6: Page Loading & Product Detail Page (PDP)
+- **Objective**: REMOVE full-screen splash transition (LD-1 P0), build inline PDP skeleton, and perfect the product detail experience.
+- **Tasks**:
+  1. **LD-1 (P0)**: **Completely remove full-screen route-transition splash loader.** Ensure route navigation swaps directly into page layout with inline Suspense skeleton.
+  2. **LD-2**: Implement inline PDP skeleton in `loading.js` / Suspense matching gallery + buy-box layout.
+  3. **PD-1**: Accessible breadcrumbs with JSON-LD schema (`Home / Collections / [Collection] / [Product]`).
+  4. **PD-2 & PD-3**: Sticky buy-box + First-fold budget: ensure title, price, primary variant, and Add-to-bag CTA sit above fold at 1366×768; show sticky buy bar when scrolled past CTA.
+  5. **PD-4 to PD-7**: Multi-image gallery: vertical desktop thumbnail rail, mobile swipe slider with dots, click-to-open accessible zoom/lightbox modal (`Esc`, arrows).
+  6. **PD-11**: Variant selectors: color swatches with tooltips, size pills, unstitched fabric length options.
+  7. **PD-12**: Full-width Add-to-bag button with live total price embedded inside button.
+  8. **PD-14**: Delivery estimator with Pakistani city selector (Karachi, Lahore, Islamabad, etc.).
+  9. **PD-15**: Clean, keyboard-accessible accordions for Details, Fabric & Care, Delivery & Returns.
+  10. **PD-17**: Reviews display + accessible write-a-review modal form.
+  11. **PD-19**: Related products rail using single-source `CatalogueCard`.
+- **Verification**: Click from listing to PDP — verify NO full-screen splash; verify gallery thumbnails and lightbox; verify add-to-bag with price; verify fold compliance at 1366×768.
+- **Gate**: Stop and wait for user approval before starting Phase 7.
+
+---
+
+### 🧪 Phase 7: Stress-Test Fixtures & Final Verification
+- **Objective**: Build dev test fixtures, run full visual regression suite, and verify WCAG 2.2 / production build.
+- **Tasks**:
+  1. **Dev Fixtures Route** (`/dev/fixtures`): Dev-only route rendering stress-test cases (3-word title vs 25-word title, broken images with fallback, Rs 999 vs Rs 4,500,000, 1 left vs out of stock).
+  2. **Visual Regression & Multi-Viewport Verification**: Capture and compare screenshots across `390`, `768`, `1024`, `1366`, `1440px`.
+  3. **Accessibility**: Verify axe-core 0 critical/serious violations, contrast ≥ 4.5:1, touch targets ≥ 44×44px, keyboard tab order.
+  4. **Production Build**: Run `npm run build` and ensure 0 errors, 0 warnings across all 29+ routes.
+- **Verification**: Complete test report, before/after screenshot comparisons, and confirmation of all closed issue IDs.

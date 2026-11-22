@@ -1,11 +1,13 @@
 import Link from "next/link";
+import Container from "@/components/ui/Container";
 
 /**
  * CatalogueFooter
- * Spec §5.14:
+ * Spec §5.14 & FT-1..FT-6:
  * - Background: --forest (#1D2A24) continuous with newsletter.
- * - 4 clean columns (Shop, Customer Care, The Atelier, Concierge).
- * - Pakistani payment badges (COD, Bank Transfer, JazzCash/Easypaisa).
+ * - 4 clean columns without Roman numerals (Departments, Customer Care, Concierge).
+ * - Real semantic contact info and WhatsApp concierge.
+ * - Pakistani payment badges (COD, Bank Transfer, Card).
  * - Faint 20vw display wordmark watermark at bottom.
  */
 export default function CatalogueFooter() {
@@ -13,7 +15,7 @@ export default function CatalogueFooter() {
 
   return (
     <footer className="w-full bg-[#1D2A24] text-[#F7F3EC] relative overflow-hidden pt-16 sm:pt-20 lg:pt-24 border-t border-[#26362E]">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 relative z-10 pb-20">
+      <Container className="relative z-10 pb-20">
         
         {/* Main 4-Column Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 pb-16 border-b border-white/10">
@@ -39,10 +41,10 @@ export default function CatalogueFooter() {
             </div>
           </div>
 
-          {/* Col 2: Shop (2 Cols) */}
+          {/* Col 2: Shop (2 Cols) - G-4: Clean header without Roman numerals */}
           <div className="lg:col-span-2">
             <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#B08D4F] font-semibold block mb-4">
-              I. Departments
+              Departments
             </span>
             <ul className="space-y-2.5 text-xs sm:text-[13px] font-sans text-stone-300">
               <li>
@@ -73,10 +75,10 @@ export default function CatalogueFooter() {
             </ul>
           </div>
 
-          {/* Col 3: Customer Care (3 Cols) */}
+          {/* Col 3: Customer Care (3 Cols) - G-4: Clean header without Roman numerals */}
           <div className="lg:col-span-3">
             <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#B08D4F] font-semibold block mb-4">
-              II. Customer Care
+              Customer Care
             </span>
             <ul className="space-y-2.5 text-xs sm:text-[13px] font-sans text-stone-300">
               <li>
@@ -107,17 +109,23 @@ export default function CatalogueFooter() {
             </ul>
           </div>
 
-          {/* Col 4: Atelier & Concierge (3 Cols) */}
+          {/* Col 4: Atelier & Concierge (3 Cols) - G-4: Clean header without Roman numerals */}
           <div className="lg:col-span-3">
             <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#B08D4F] font-semibold block mb-4">
-              III. Concierge & Atelier
+              Concierge & Atelier
             </span>
             <p className="text-xs sm:text-[13px] text-stone-300 font-light leading-relaxed mb-4">
               Gulberg III, Lahore, Pakistan<br />
               Mon – Sat · 10:00 AM – 7:00 PM PKT
             </p>
             <p className="text-xs text-stone-300 font-light mb-4">
-              Direct Inquiries: <span className="text-white font-mono">patrons@ashleys.pk</span>
+              Direct Inquiries:{" "}
+              <a
+                href="mailto:patrons@ashleys.pk"
+                className="text-white font-mono hover:text-[#B08D4F] transition-colors underline-offset-4 hover:underline"
+              >
+                patrons@ashleys.pk
+              </a>
             </p>
             <Link
               href="https://wa.me/923000000000"
@@ -156,7 +164,7 @@ export default function CatalogueFooter() {
           </div>
         </div>
 
-      </div>
+      </Container>
 
       {/* Architectural Watermark at the Very Bottom (Spec §5.14: 20vw, 6% opacity) */}
       <div className="w-full overflow-hidden select-none pointer-events-none flex justify-center -mb-8 sm:-mb-14">

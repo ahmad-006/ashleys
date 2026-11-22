@@ -8,6 +8,7 @@ import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import Badge from "@/components/ui/Badge";
 import StockMeter from "@/components/ui/StockMeter";
+import PriceBlock from "@/components/ui/PriceBlock";
 
 /**
  * CatalogueCard
@@ -55,12 +56,12 @@ export default function CatalogueCard({
       )
     : 0;
 
-  // Badge priority: Sold out > Sale > Low stock > New
+  // Badge priority (Spec PC-1 Single Stock Rule: Sold out > Sale > New)
+  // Low stock is communicated solely via the StockMeter at the card footer, avoiding duplicate badge clutter
   let badgeType = null;
   if (isSoldOut) badgeType = "sold_out";
   else if (hasDiscount && discountPercent >= 10 && discountPercent <= 70)
     badgeType = "sale";
-  else if (isLowStock) badgeType = "low";
   else if (product.isFeatured) badgeType = "new";
 
   const isFavorited = isInWishlist(product.id);
@@ -253,8 +254,8 @@ export default function CatalogueCard({
 
       {/* Card Information Stack: Tight editorial spacing without dead gap */}
       <div className="pt-3 pb-2 flex flex-col flex-1">
-        {/* Product Title (Sentence-case, 2-line clamp, stretched link to PDP) */}
-        <h3 className="font-sans text-[14px] sm:text-[15px] font-medium text-[#16130F] leading-[1.3] line-clamp-2 mb-1">
+        {/* Product Title (Sentence-case, 2-line clamp, reserved min-height for row alignment - Spec PC-2 / PC-4) */}
+        <h3 className="font-sans text-[14px] sm:text-[15px] font-medium text-[#16130F] leading-[1.3] line-clamp-2 min-h-[2.6rem] mb-1">
           <Link
             href={`/product/${product.slug}`}
             className="focus:outline-hidden after:absolute after:inset-0 after:z-10"
@@ -265,36 +266,27 @@ export default function CatalogueCard({
           </Link>
         </h3>
 
-        {/* Material Provenance Line: Eliminates dead 50px space with authentic catalogue metadata */}
+        {/* Material Provenance Line: Eliminates dead space with authentic catalogue metadata */}
         <p className="text-[12px] font-sans text-[#7F5F33] font-medium tracking-wide mb-2 truncate">
           {materialProvenance}
         </p>
 
-        {/* Price Block (Tabular Numerals) */}
-        <div className="flex items-baseline flex-wrap gap-x-2.5 gap-y-1 mb-2 font-sans mt-auto">
-          <span className="text-[15px] sm:text-[16px] font-semibold text-[#16130F] tabular-nums">
-            Rs. {product.price.toLocaleString("en-PK")}
-          </span>
-
-          {hasDiscount && (
-            <>
-              <span className="text-[13px] text-[#675F54] line-through tabular-nums">
-                Rs. {product.compareAtPrice.toLocaleString("en-PK")}
-              </span>
-              <span className="text-[11px] font-semibold text-[#A8231B] bg-[#F9E6E3] px-1.5 py-0.2">
-                −{discountPercent}%
-              </span>
-            </>
-          )}
+        {/* Price Block (Spec G-3: Tabular Single-Source Component) */}
+        <div className="mb-2 mt-auto">
+          <PriceBlock
+            price={product.price}
+            compareAtPrice={product.compareAtPrice}
+            size="md"
+          />
         </div>
 
-        {/* Low Stock Ticket-Stub Meter (Perforated dashed divider) */}
+        {/* Low Stock Ticket-Stub Meter (Spec PC-1: Single stock rule with 2px progress bar) */}
         {isLowStock && (
-          <div className="mt-1 pt-1.5 border-t border-dashed border-[#DDD5C5] flex items-center justify-between">
+          <div className="mt-1 pt-2 border-t border-dashed border-[#DDD5C5]">
             <StockMeter
               remaining={product.inventoryCount}
               total={10}
-              showProgress={false}
+              showProgress={true}
             />
           </div>
         )}
@@ -311,11 +303,10 @@ export function CatalogueCardSkeleton() {
   return (
     <div className="flex flex-col bg-[#F7F3EC] animate-pulse">
       <div className="aspect-[4/5] w-full bg-[#E6DFD0] border border-[#DDD5C5]" />
-      <div className="pt-3.5 space-y-2">
-        <div className="h-3 w-1/3 bg-[#E6DFD0]" />
+      <div className="pt-3 pb-2 flex flex-col flex-1 space-y-2">
         <div className="h-4 w-4/5 bg-[#E6DFD0]" />
-        <div className="h-4 w-1/2 bg-[#E6DFD0]" />
-        <div className="h-4 w-2/5 bg-[#E6DFD0] mt-1" />
+        <div className="h-3 w-1/2 bg-[#E6DFD0]" />
+        <div className="h-4 w-1/3 bg-[#E6DFD0] mt-2" />
       </div>
     </div>
   );

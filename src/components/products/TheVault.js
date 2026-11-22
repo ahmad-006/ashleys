@@ -5,6 +5,8 @@ import Link from "next/link";
 import SectionHeader from "@/components/ui/SectionHeader";
 import StockMeter from "@/components/ui/StockMeter";
 import Button from "@/components/ui/Button";
+import Badge from "@/components/ui/Badge";
+import Container from "@/components/ui/Container";
 
 /**
  * TheVault ("IV. The Vault")
@@ -66,7 +68,7 @@ export default function TheVault({ products = [] }) {
         background: "radial-gradient(60% 80% at 50% 0%, #26362E 0%, #1D2A24 100%)",
       }}
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 relative z-10">
+      <Container className="relative z-10">
         
         {/* Section Header */}
         <SectionHeader
@@ -105,9 +107,9 @@ export default function TheVault({ products = [] }) {
                     No. {String(item.lotNumber || idx + 88).padStart(3, "0")}
                   </div>
 
-                  {/* Scarcity Pill Top-Right */}
-                  <div className="absolute top-3 right-3 bg-[#A8231B] text-[#F7F3EC] px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider">
-                    Only {item.inventoryCount} Left
+                  {/* Scarcity Badge (Spec VT-1: Outlined brass badge on dark surface) */}
+                  <div className="absolute top-3 right-3">
+                    <Badge type="low" remaining={item.inventoryCount} isDark={true} />
                   </div>
                 </div>
 
@@ -159,7 +161,7 @@ export default function TheVault({ products = [] }) {
           ))}
         </div>
 
-      </div>
+      </Container>
     </section>
   );
 }
