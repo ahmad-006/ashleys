@@ -9,11 +9,11 @@ export default function ProductSkeleton() {
   return (
     <div className="w-full animate-pulse" aria-busy="true" aria-label="Loading product details">
       <Container className="w-full flex flex-col lg:flex-row gap-10 lg:gap-16 items-start">
-        {/* LEFT COLUMN (7 Cols / 56%): 4:5 Master Gallery Plate */}
-        <div className="w-full lg:w-[56%] flex flex-col">
-          <div className="relative w-full">
+        {/* LEFT COLUMN: 4:5 Master Gallery Plate */}
+        <div className="w-full lg:w-[52%] xl:w-[50%] flex flex-col">
+          <div className="relative w-full max-w-[340px] lg:max-w-[360px] xl:max-w-[370px] mx-auto lg:mx-0">
             {/* Gallery Image Skeleton (4:5 Aspect Ratio with double rule frame) */}
-            <div className="relative aspect-[4/5] w-full bg-[#E6DFD0] border border-[#DDD5C5]">
+            <div className="relative aspect-[4/5] w-full max-h-[425px] lg:max-h-[450px] xl:max-h-[462px] bg-[#E6DFD0] border border-[#DDD5C5]">
               <div className="absolute inset-2 border border-[#DDD5C5]/60 pointer-events-none" />
               {/* Lot Chip Placeholder */}
               <div className="absolute top-4 left-4 h-6 w-20 bg-[#DDD5C5]" />
@@ -33,15 +33,15 @@ export default function ProductSkeleton() {
               {Array.from({ length: 4 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="flex-shrink-0 w-18 sm:w-20 aspect-[4/5] bg-[#E6DFD0] border border-[#DDD5C5]"
+                  className="flex-shrink-0 w-16 xl:w-20 aspect-[4/5] bg-[#E6DFD0] border border-[#DDD5C5]"
                 />
               ))}
             </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN (5 Cols / 44%): Sticky Editorial Product Dossier */}
-        <div className="w-full lg:w-[44%] flex flex-col lg:sticky lg:top-24">
+        {/* RIGHT COLUMN: Sticky Editorial Product Dossier */}
+        <div className="w-full lg:w-[48%] xl:w-[50%] flex flex-col lg:sticky lg:top-24">
           {/* Eyebrow & Provenance */}
           <div className="flex items-center gap-2 mb-2">
             <div className="h-3 w-28 bg-[#E6DFD0]" />

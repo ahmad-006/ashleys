@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
+import { useQuickView } from "@/context/QuickViewContext";
 import Badge from "@/components/ui/Badge";
 import StockMeter from "@/components/ui/StockMeter";
 import PriceBlock from "@/components/ui/PriceBlock";
@@ -29,10 +31,12 @@ export default function CatalogueCard({
   priority = false,
   className = "",
 }) {
+  const router = useRouter();
   const [isHovered, setIsHovered] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
   const toggleItem = useWishlistStore((state) => state.toggleItem);
+  const { openQuickView } = useQuickView();
 
   if (!product) return null;
 
@@ -74,12 +78,18 @@ export default function CatalogueCard({
       toast.success(`${product.name} saved to your catalogue.`, {
         action: {
           label: "View Wishlist",
-          onClick: () => (window.location.href = "/wishlist"),
+          onClick: () => router.push("/wishlist"),
         },
       });
     } else {
       toast("Removed from your catalogue.");
     }
+  };
+
+  const handleQuickView = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openQuickView(product);
   };
 
   const handleQuickAdd = (e) => {
@@ -92,8 +102,8 @@ export default function CatalogueCard({
     }
 
     if (hasVariants) {
-      // Direct user to PDP to choose variants
-      window.location.href = `/product/${product.slug}`;
+      // Open Quick View modal so user can choose variants immediately
+      openQuickView(product);
       return;
     }
 
@@ -138,9 +148,47 @@ export default function CatalogueCard({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* 4:5 Image Container: strict overflow-hidden & isolate */}
-      <div className="relative aspect-[4/5] w-full bg-[#EFE9DE] overflow-hidden isolate border border-[#DDD5C5]/80">
+      {/* 4:5 Image Container: strict overflow-hidden */}
+      <div className="relative aspect-[4/5] w-full bg-[#EFE9DE] overflow-hidden border border-[#DDD5C5]/80">
         
+        {/* Clickable Image Link to PDP */}
+        <Link
+          href={`/product/${product.slug}`}
+          className="absolute inset-0 z-0 block cursor-pointer focus:outline-hidden"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          {/* Primary Product Image */}
+          <Image
+            src={primaryImage}
+            alt={product.name}
+            fill
+            priority={priority}
+            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+            className={`object-cover object-center transition-all duration-700 ease-out ${
+              isSoldOut ? "opacity-70 contrast-90" : "group-hover:scale-105"
+            } ${secondaryImage && isHovered ? "opacity-0" : "opacity-100"}`}
+          />
+
+          {/* Secondary Image Crossfade (on desktop hover) */}
+          {secondaryImage && !isSoldOut && (
+            <Image
+              src={secondaryImage}
+              alt={`${product.name} alternate view`}
+              fill
+              sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+              className={`object-cover object-center transition-opacity duration-300 ${
+                isHovered ? "opacity-100 scale-105" : "opacity-0"
+              }`}
+            />
+          )}
+
+          {/* Sold-out Ink Overlay */}
+          {isSoldOut && (
+            <div className="absolute inset-0 bg-[#16130F]/15 pointer-events-none" />
+          )}
+        </Link>
+
         {/* Top Header Row Inside Card: Lot Number (strict "No. 042" scheme) + Wishlist Button */}
         <div className="absolute top-0 inset-x-0 p-3 z-20 flex items-center justify-between pointer-events-none">
           {/* Lot Number */}
@@ -180,57 +228,63 @@ export default function CatalogueCard({
           </div>
         )}
 
-        {/* Primary Product Image */}
-        <Image
-          src={primaryImage}
-          alt={product.name}
-          fill
-          priority={priority}
-          sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
-          className={`object-cover object-center transition-all duration-700 ease-out ${
-            isSoldOut ? "opacity-70 contrast-90" : "group-hover:scale-105"
-          } ${secondaryImage && isHovered ? "opacity-0" : "opacity-100"}`}
-        />
+        {/* Desktop Quick Action Bar (Quick View + Quick Add) */}
+        <div className="hidden lg:grid grid-cols-2 absolute bottom-0 inset-x-0 z-30 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200 ease-out divide-x divide-[#DDD5C5]">
+          {/* Quick View Button */}
+          <button
+            type="button"
+            onClick={handleQuickView}
+            aria-label={`Quick view ${product.name}`}
+            className="h-11 px-2 text-[11px] font-sans font-semibold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 bg-[#F7F3EC]/95 text-[#16130F] hover:bg-[#16130F] hover:text-[#F7F3EC] transition-colors shadow-xs"
+          >
+            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+            </svg>
+            <span>Quick View</span>
+          </button>
 
-        {/* Secondary Image Crossfade (on desktop hover) */}
-        {secondaryImage && !isSoldOut && (
-          <Image
-            src={secondaryImage}
-            alt={`${product.name} alternate view`}
-            fill
-            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
-            className={`object-cover object-center transition-opacity duration-300 ${
-              isHovered ? "opacity-100 scale-105" : "opacity-0"
-            }`}
-          />
-        )}
-
-        {/* Sold-out Ink Overlay */}
-        {isSoldOut && (
-          <div className="absolute inset-0 bg-[#16130F]/15 pointer-events-none z-10" />
-        )}
-
-        {/* Desktop Quick Add Bar: Clean fade-and-slide up with zero media clipping */}
-        <div className="hidden lg:block absolute bottom-0 inset-x-0 z-30 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200 ease-out">
+          {/* Quick Add Button */}
           <button
             type="button"
             onClick={handleQuickAdd}
-            className={`w-full h-11 px-4 text-xs font-sans font-semibold uppercase tracking-[0.14em] flex items-center justify-center transition-colors shadow-md ${
+            aria-label={
               isSoldOut
-                ? "bg-[#16130F] text-[#F7F3EC] hover:bg-[#33302B]"
+                ? "Sold out"
+                : hasVariants
+                ? "Select options"
+                : "Quick add to bag"
+            }
+            className={`h-11 px-2 text-[11px] font-sans font-semibold uppercase tracking-[0.12em] flex items-center justify-center transition-colors shadow-xs ${
+              isSoldOut
+                ? "bg-[#16130F] text-[#F7F3EC]/70 hover:bg-[#33302B]"
                 : "bg-[#16130F] text-[#F7F3EC] hover:bg-[#B08D4F] hover:text-[#16130F]"
             }`}
           >
             {isSoldOut
               ? "Notify Me"
               : hasVariants
-              ? "Choose Options"
+              ? "Options +"
               : "Quick Add +"}
           </button>
         </div>
 
-        {/* Mobile Quick Action Button (44x44px bottom-right) */}
-        <div className="lg:hidden absolute bottom-3 right-3 z-30">
+        {/* Mobile Quick Action Buttons (Bottom-Right: Quick View + Quick Add) */}
+        <div className="lg:hidden absolute bottom-3 right-3 z-30 flex items-center gap-1.5">
+          {/* Quick View Button */}
+          <button
+            type="button"
+            onClick={handleQuickView}
+            aria-label={`Quick view ${product.name}`}
+            className="w-10 h-10 bg-[#F7F3EC]/95 text-[#16130F] hover:bg-white border border-[#DDD5C5]/90 flex items-center justify-center shadow-md active:scale-95 transition-all"
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+            </svg>
+          </button>
+
+          {/* Quick Add Button */}
           <button
             type="button"
             onClick={handleQuickAdd}
@@ -241,7 +295,7 @@ export default function CatalogueCard({
                 ? "Select options"
                 : "Add to bag"
             }
-            className="w-11 h-11 bg-[#16130F] text-[#F7F3EC] hover:bg-[#B08D4F] hover:text-[#16130F] flex items-center justify-center shadow-md active:scale-95 transition-all"
+            className="w-10 h-10 bg-[#16130F] text-[#F7F3EC] hover:bg-[#B08D4F] hover:text-[#16130F] flex items-center justify-center shadow-md active:scale-95 transition-all"
           >
             {isSoldOut ? (
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
@@ -258,7 +312,7 @@ export default function CatalogueCard({
         <h3 className="font-sans text-[14px] sm:text-[15px] font-medium text-[#16130F] leading-[1.3] line-clamp-2 min-h-[2.6rem] mb-1">
           <Link
             href={`/product/${product.slug}`}
-            className="focus:outline-hidden after:absolute after:inset-0 after:z-10"
+            className="hover:text-[#7F5F33] focus:outline-hidden"
           >
             <span className="group-hover:border-b group-hover:border-[#16130F] transition-all">
               {product.name}

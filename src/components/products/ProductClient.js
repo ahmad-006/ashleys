@@ -545,13 +545,13 @@ export default function ProductClient({ product }) {
         <Breadcrumbs items={breadcrumbItems} className="mb-4 sm:mb-6" />
 
         <div className="w-full flex flex-col lg:flex-row gap-10 lg:gap-16 items-start">
-          {/* LEFT COLUMN (7 Cols): Multi-Image Gallery with 4:5 Master Ratio (PD-4 to PD-7) */}
-          <div className="w-full lg:w-[56%] flex flex-col">
-            <div className="flex flex-col-reverse lg:flex-row gap-4 w-full">
+          {/* LEFT COLUMN: Multi-Image Gallery with Viewport-Fit 4:5 Master Plate */}
+          <div className="w-full lg:w-[52%] xl:w-[50%] flex flex-col">
+            <div className="flex flex-col-reverse lg:flex-row gap-4 w-full items-start">
               {/* Desktop Vertical Thumbnail Rail (PD-4) */}
               {galleryImages.length > 1 && (
                 <div
-                  className="hidden lg:flex flex-col gap-3 w-20 shrink-0 max-h-[640px] overflow-y-auto custom-scrollbar pr-1"
+                  className="hidden lg:flex flex-col gap-2.5 w-16 shrink-0 max-h-[425px] lg:max-h-[450px] xl:max-h-[462px] overflow-y-auto custom-scrollbar pr-1"
                   role="tablist"
                   aria-label="Product thumbnails"
                 >
@@ -582,10 +582,10 @@ export default function ProductClient({ product }) {
               )}
 
               {/* Main 4:5 Master Gallery Plate with Inward Double-Rule Frame (K17, PD-4) */}
-              <div className="relative flex-1 w-full">
+              <div className="relative flex-1 w-full max-w-[340px] lg:max-w-[360px] xl:max-w-[370px] mx-auto lg:mx-0">
                 <DoubleRuleFrame offset={8}>
                   <div
-                    className="relative aspect-[4/5] w-full bg-paper-2 overflow-hidden group cursor-zoom-in"
+                    className="relative aspect-[4/5] w-full max-h-[425px] lg:max-h-[450px] xl:max-h-[462px] bg-paper-2 overflow-hidden group cursor-zoom-in"
                     onTouchStart={handleTouchStart}
                     onTouchEnd={handleTouchEnd}
                     onClick={() => {
@@ -603,7 +603,7 @@ export default function ProductClient({ product }) {
                         fill
                         sizes="(min-width: 1024px) 50vw, 100vw"
                         priority
-                        className="object-contain p-6 sm:p-12 transition-transform duration-700 ease-out group-hover:scale-105"
+                        className="object-contain p-4 sm:p-8 transition-transform duration-700 ease-out group-hover:scale-105"
                       />
                     ) : (
                       <div className="w-full h-full bg-paper-3" />
@@ -720,8 +720,8 @@ export default function ProductClient({ product }) {
             </div>
           </div>
 
-          {/* RIGHT COLUMN (5 Cols): First-Fold Compliant Buy-Box & Editorial Dossier (PD-2, PD-3) */}
-          <div className="w-full lg:w-[44%] flex flex-col lg:sticky lg:top-20">
+          {/* RIGHT COLUMN: First-Fold Compliant Buy-Box & Editorial Dossier (PD-2, PD-3) */}
+          <div className="w-full lg:w-[48%] xl:w-[50%] flex flex-col lg:sticky lg:top-20">
             {/* Eyebrow & Provenance */}
             <div className="flex items-center gap-2 mb-2">
               <span className="font-mono text-xs uppercase tracking-[0.2em] text-brass-text font-semibold">
