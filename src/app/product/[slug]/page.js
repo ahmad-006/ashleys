@@ -1,10 +1,13 @@
-import { prisma } from '@/lib/db';
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import ProductClient from '@/components/products/ProductClient';
-import { auth } from '@/auth';
 import { connection } from 'next/server';
-
+import { prisma } from '@/lib/db';
+import { auth } from '@/auth';
 import { getProductData } from '@/lib/data/product';
+import ProductClient from '@/components/products/ProductClient';
+import ProductSkeleton from '@/components/products/ProductSkeleton';
+import Breadcrumbs from '@/components/ui/Breadcrumbs';
+import Container from '@/components/ui/Container';
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -31,8 +34,6 @@ export async function generateMetadata({ params }) {
     }
   };
 }
-
-import { Suspense } from 'react';
 
 async function PersonalizedProductLoader({ product }) {
   await connection(); // Opt into dynamic rendering safely
@@ -70,7 +71,16 @@ export default async function ProductPage({ params }) {
     notFound();
   }
 
-  const jsonLd = {
+  const breadcrumbItems = [
+    { label: "Home", href: "/" },
+    { label: "Collections", href: "/collections" },
+    ...(product.category
+      ? [{ label: product.category.name, href: `/collections/${product.category.slug}` }]
+      : []),
+    { label: product.name, href: `/product/${product.slug}` },
+  ];
+
+  const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
@@ -84,13 +94,62 @@ export default async function ProductPage({ params }) {
     }
   };
 
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://ashleys.pk'}/`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Collections',
+        item: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://ashleys.pk'}/collections`,
+      },
+      ...(product.category
+        ? [
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: product.category.name,
+              item: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://ashleys.pk'}/collections/${product.category.slug}`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 4,
+              name: product.name,
+              item: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://ashleys.pk'}/product/${product.slug}`,
+            },
+          ]
+        : [
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: product.name,
+              item: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://ashleys.pk'}/product/${product.slug}`,
+            },
+          ]),
+    ],
+  };
+
   return (
-    <main className="w-full min-h-screen bg-[#F7F3EC] pt-8 lg:pt-12 pb-16">
+    <main className="w-full min-h-screen bg-[#F7F3EC] pt-6 sm:pt-8 pb-16">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
       />
-      <Suspense fallback={<ProductClient product={product} />}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <Container className="mb-6 sm:mb-8">
+        <Breadcrumbs items={breadcrumbItems} />
+      </Container>
+      <Suspense fallback={<ProductSkeleton />}>
         <PersonalizedProductLoader product={product} />
       </Suspense>
     </main>
